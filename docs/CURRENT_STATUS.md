@@ -3,6 +3,100 @@
 Nhật ký chi tiết corporate actions theo từng bước nằm tại
 [NHAT_KY_CORPORATE_ACTIONS.md](NHAT_KY_CORPORATE_ACTIONS.md).
 
+## BCTC quý — tính thử độ đo PVS từ PDF PTSC, 23/11/2026
+
+**PARTIAL.** Tính tham chiếu cho Q3/2019 và Q3/2022 từ PDF hợp nhất PTSC và
+`raw_close` PVS ngày 30/09. Dùng số dư 30/06 của bản bán niên đã soát xét để
+tính bình quân đầu/cuối quý. Tăng trưởng so với cùng quý năm trước theo cột
+so sánh trong BCTC Q3. P/B và vốn hóa là minh họa hồi cứu theo giá cuối quý.
+
+Đã tính 17/18 ô của bộ 9 chỉ số B, cộng 8 ô của BVPS, P/B, vốn hóa và tăng
+trưởng LNST công ty mẹ. Q3/2019 có CFO tham chiếu 291.595.625.893 VND và
+CFO/LNST 3,4669 lần. Năm khoản mục KQKD 6 tháng suy ra từ báo cáo Q3/2019
+khớp đúng bản bán niên soát xét. Báo cáo LCTT 9 tháng 2019 có chênh lệch
+1 VND khi cộng tổng dòng tiền và khi đối chiếu số dư cuối kỳ.
+
+CFO/LNST Q3/2022 giữ trống. Doanh thu 6 tháng suy ra khớp bản soát xét, nhưng
+bốn khoản mục khác lệch 1 VND. Hồ sơ giữ cả hai phép hiệu CFO từ bản bán niên
+ban đầu và bản soát xét để đối chiếu. EPS/P/E còn thiếu cơ sở kỳ đã xác minh.
+F/M/Z và Z″ giữ trống vì chưa chốt cách tính theo quý. Hai dòng giữ
+`usable_from_date=null` và `research_eligible=false` ở cấp run.
+
+Tự kiểm tra đạt 31 targeted tests, `compileall` và kiểm chéo 25 ô với công thức
+repo. [Kết quả và nguồn từng ca](../data/financial/review/pvs-quarter-metrics-pilot-20261123-v1/result.json) ·
+[Đầu vào và số trang](../data/financial/review/pvs-quarter-metrics-pilot-20261123-v1/inputs.json) ·
+[SHA-256](../data/financial/review/pvs-quarter-metrics-pilot-20261123-v1/checksums.sha256).
+
+**MANUAL_REVIEW_REQUIRED** khi chọn cơ sở EPS/P/E theo quý, cách xử lý sai
+khác giữa các bản BCTC và công thức điểm F/M/Z, hoặc trước khi dùng kết quả
+tham chiếu cho PIT và phân cụm.
+
+## BCTC quý — kiểm liên kết CafeF–PTSC sau phê duyệt, 23/11/2026
+
+**PARTIAL.** Đã áp điều kiện owner duyệt cho 5 phiên bản thuộc 4 quý PVS. Có
+4 ngày đăng đã xác minh ở phía PTSC. ID và đường dẫn PDF của danh mục CafeF
+khớp với `FileBCTC` ở cả 5 ca. Tám response số liệu `QUY` và `LUYKE` cho thấy
+dòng dữ liệu có mã, năm, quý và loại báo cáo, với 0 liên kết trực tiếp tới
+ID hoặc hash tài liệu. Cả 5 ca giữ `DEFERRED` và `usable_from_date=null`.
+
+| Ca PVS | Kết quả sau kiểm thêm |
+|---|---|
+| Q3/2019 | Khớp 4/4 trường. Thiếu liên kết từ dòng API tới tài liệu. |
+| Q2/2016 | Response `QUY` mới có số liệu, khớp 2/2 trường đã kiểm. Thiếu liên kết từ dòng API tới tài liệu. |
+| Q2/2021, bản quý `H` | Khớp 3/4 trường, LNST thấp hơn PDF 1 VND. Thiếu liên kết tài liệu và ngày PTSC còn hai mốc 27/07, 28/07. |
+| Q2/2021, bản soát xét `HS` | Response `LUYKE` có dòng `HS`, khớp 2/2 trường bảng cân đối đã kiểm. Thiếu liên kết từ dòng API tới tài liệu. |
+| Q3/2022 | Khớp 4/4 trường. Thiếu liên kết từ dòng API tới tài liệu. |
+
+Đã kiểm lại 66 hash của mẫu ban đầu, lưu 9 response công khai mới và 9 receipt.
+36 targeted tests và `compileall` đạt. Ledger mới giữ config `DATE_ONLY` gốc.
+Chưa tra phiên vì chưa có ca đủ bằng chứng phiên bản. Bản v2 hiện thiếu lịch
+khớp pin của policy hiện hành. Trước khi gán phiên cho ca đủ điều kiện, cần
+khôi phục lịch đúng pin hoặc duyệt một policy lịch khác.
+
+**MANUAL_REVIEW_REQUIRED** nếu muốn dùng mức khớp số liệu thay cho liên kết
+tới tài liệu, hoặc chọn ngày công bố cho bản quý Q2/2021 khi hai mốc còn mâu thuẫn.
+[Kết quả từng ca](../data/financial/review/quarter-publication-pvs-lineage-20261123-v1/result.json) ·
+[SHA-256](../data/financial/review/quarter-publication-pvs-lineage-20261123-v1/checksums.sha256).
+
+## BCTC quý — đối chiếu ngày công bố PVS, 23/11/2026
+
+**PARTIAL.** Mẫu chủ đích gồm 5 phiên bản hợp nhất của 4 mã–quý PVS. Bắt đầu
+từ Q3/2019, chọn thêm Q2/2021 và Q3/2022 vì có raw QUY CDKT/KQKD. Q2/2016
+kiểm tra đầu dải. Bản bán niên soát xét Q2/2021 kiểm tra khả năng phân biệt
+hai phiên bản cùng kỳ. Danh mục CafeF đã lưu ghi `CreateDate` 26/11/2022
+cho các mục trong mẫu.
+
+| Kỳ và ngày khóa sổ | Phiên bản hợp nhất | Ngày từ PTSC và kết quả đối chiếu |
+|---|---|---|
+| Q3/2019 · 30/09/2019 | Báo cáo quý, công văn 1400/DVKT-BTK | **25/10/2019**, danh mục và nhật ký công bố đồng nhất. PDF CafeF trùng nội dung hiển thị 48/48 trang. Khớp 4/4 chỉ tiêu kiểm từ raw QUY. [Nhật ký PTSC 2019](https://www.ptsc.com.vn/Data/Sites/1/media/codong/baocaothuongnien/2020-04-17_cong-bo-bao-cao-thuong-nien-2019_389-dvkt-btk.pdf#page=78) |
+| Q2/2016 · 30/06/2016 | Báo cáo quý, công văn 1102/DVKT-VP | **01/08/2016**, ngày đăng trên danh mục. Công văn lập 26/07 và ghi báo cáo phát hành 25/07. PDF CafeF trùng 55 trang, kèm một bản scan bổ sung của công văn giải trình. Chưa thấy raw QUY cấu trúc cho kỳ này trong cache đã rà. [Danh mục PTSC](https://www.ptsc.com.vn/bao-cao-tai-chinh) |
+| Q2/2021 · 30/06/2021 | Báo cáo quý, công văn 749/PTSC-BTK | **Chưa chốt ngày công bố.** Bài ghi 27/07/2021, công văn và nhật ký công bố ghi 28/07/2021. PDF CafeF trùng nội dung hiển thị 49/49 trang. Khớp 3/4 chỉ tiêu, LNST CafeF thấp hơn PDF 1 VND. [Bài PTSC](https://www.ptsc.com.vn/co-dong/danh-cho-co-dong/bao-cao-tai-chinh/2021/bao-cao-tai-chinh-hop-nhat-quy-22021) · [Nhật ký PTSC 2021](https://www.ptsc.com.vn/Data/Sites/1/media/codong/baocaothuongnien/B%C3%A1oc%C3%A1o%20th%C6%B0%E1%BB%9Dngni%C3%AAn%202021.PDF#page=64) |
+| Q2/2021 · 30/06/2021 | Báo cáo hợp nhất 6 tháng được PwC soát xét, công văn 835/PTSC-BTK | **26/08/2021**, danh mục và nhật ký công bố đồng nhất. CafeF có bản scan tương ứng. Cache raw QUY chỉ có `H` với tổng tài sản và nợ phải trả khác bản `HS`. [Nhật ký PTSC 2021](https://www.ptsc.com.vn/Data/Sites/1/media/codong/baocaothuongnien/B%C3%A1oc%C3%A1o%20th%C6%B0%E1%BB%9Dngni%C3%AAn%202021.PDF#page=64) |
+| Q3/2022 · 30/09/2022 | Báo cáo quý, gói PTSC `4/CV-TK/2022` | **28/10/2022**, danh mục và nhật ký công bố đồng nhất. PDF CafeF trùng nội dung hiển thị 50/50 trang. Khớp 4/4 chỉ tiêu kiểm từ raw QUY. [Nhật ký PTSC 2022](https://www.ptsc.com.vn/Data/Sites/1/media/2023%2004%2012_472%20PTSC%20BTK_Cong%20bo%20Bao%20cao%20thuong%20nien%202022..pdf#page=65) |
+
+Nguồn doanh nghiệp cho ngày đăng ở cả 5 phiên bản, trong đó 4 ca có ngày có thể
+xác minh nhất quán trong mẫu. Ba ca có số liệu cấu trúc để so, hai ca khớp cả
+bốn trường được chọn và 0 ca khóa được liên kết từ API summary tới đúng bản
+PDF bằng ID hoặc hash. Mỗi ca giữ `usable_from_date=null` trong hồ sơ review.
+[Hồ sơ từng ca, URL, raw và receipt](../data/financial/review/quarter-publication-pvs-20261123-v1/cases.json) ·
+[SHA-256 của hồ sơ](../data/financial/review/quarter-publication-pvs-20261123-v1/checksums.sha256).
+
+Luồng tham chiếu quý `financial_period_date_view` kiểm đầu vào trước khi tra
+lịch giao dịch. Ngày thiếu, ngày sai ISO và mốc nhập lại CafeF giữ trạng thái
+`UNVERIFIED_PUBLICATION_DATE` khi không có vintage hợp lệ. Policy financial
+`DATE_ONLY` vẫn dùng phiên quan sát đầu tiên của sở sau ngày công bố đã xác minh.
+
+Tự kiểm tra đạt 21 targeted tests, `compileall`, `git diff --check`, 66 hash
+hồ sơ và synthetic smoke `run-20261123T022846Z-c0f6bc0b`. Hash của builder
+availability năm, config và hai artifact pin đã kiểm trùng trước stage.
+Full suite chạy 1.168 tests, báo 10 failures, 46 errors và 3 skips. Các vấn đề
+ghi nhận gồm thiếu `fastapi`, fixture GMD 2015, lỗi nạp OpenBLAS trên Windows,
+hạn chế loopback và hash release Assessment sai pin trong bản sao.
+
+Tại thời điểm đối chiếu ban đầu, nguồn PTSC còn chờ duyệt. Kết quả áp dụng phê
+duyệt có điều kiện nằm ở mục trên. Xử lý ngày Q2/2021 và cách ghép khi API
+summary thiếu lineage vẫn cần `MANUAL_REVIEW_REQUIRED`.
+
 ## Corporate action — giờ công bố Nghị quyết 05 của ORS năm 2024, 12/11/2026
 
 Bước 51 tìm được bài HOSE **1688391**. PDF tải từ HOSE trùng SHA-256

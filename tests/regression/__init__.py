@@ -1,1 +1,0 @@
-"""Research invariant regression tests."""

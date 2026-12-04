@@ -1,5 +1,18 @@
 # Chưa phát hành — Baseline financial full10 (2026-10-23)
 
+## Áp điều kiện dùng ngày PTSC cho mẫu quý PVS — 23/11/2026
+
+Ghi nhận phê duyệt có điều kiện và rà đường nối từ số liệu CafeF đến đúng tài
+liệu PTSC. Đã kiểm thêm dữ liệu `QUY` và `LUYKE`. Cả 5 phiên bản trong mẫu
+giữ ngày sử dụng trống vì dòng số liệu chưa có liên kết trực tiếp với tài liệu.
+
+## Kiểm tra ngày đầu vào tài chính quý — 23/11/2026
+
+Luồng tham chiếu theo quý giữ ngày thiếu, sai ISO và mốc nhập lại của CafeF
+ở trạng thái chưa xác minh, để trống `usable_from_date`. Các đầu vào có ngày
+hợp lệ tiếp tục dùng policy financial `DATE_ONLY`. Bổ sung kết quả kiểm tra
+5 phiên bản BCTC hợp nhất PVS và bằng chứng đối chiếu với CafeF.
+
 ## Hồ sơ bàn giao Stage F B-PIT/M3 — 19/11/2026
 
 Tổng hợp provenance, hash, run ID và tình trạng truy cập artifact C/D/E trong báo cáo backtest để chuẩn bị owner review. Chỉ cập nhật tài liệu; không đổi methodology, official M3 config/pin, artifact nguồn hoặc trạng thái Final. B-PIT enriched và Assessment vẫn là ứng viên/chứng cứ review, chưa được promote.

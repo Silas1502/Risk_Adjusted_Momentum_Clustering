@@ -1,5 +1,33 @@
 # Các quyết định còn hiệu lực
 
+## 2026-11-23 — Duyệt có điều kiện nguồn ngày PTSC cho mẫu quý PVS
+
+Owner duyệt ngày đăng của PTSC cho số liệu CafeF trong mẫu quý PVS khi có
+bằng chứng ngày đăng và liên kết xác minh được từ dòng số liệu tới đúng phiên
+bản tài liệu. Liên kết cần ID tài liệu do nguồn cung cấp hoặc hash tài liệu
+gắn với dòng số liệu. ID thuộc danh mục tệp chỉ xác minh liên kết ở danh mục.
+Số liệu khớp là bằng chứng đối chiếu, chưa đủ để gán ngày cho dòng số liệu.
+
+Khi đủ điều kiện, dùng policy `DATE_ONLY` hiện hành. Trường hợp thiếu liên kết
+hoặc ngày công bố còn mâu thuẫn giữ `DEFERRED` và `usable_from_date=null`.
+[Config phê duyệt](../configs/data/financial_quarter_ptsc_source_v1.json) ·
+[Kết quả áp dụng](CURRENT_STATUS.md#bctc-quý--kiểm-liên-kết-cafefptsc-sau-phê-duyệt-23112026).
+
+## 2026-11-23 — Kiểm tra ngày đầu vào của tham chiếu tài chính quý
+
+`financial_period_date_view.build_date_view` yêu cầu ngày `YYYY-MM-DD` hợp lệ
+trước khi tra lịch. Giá trị thiếu, sai định dạng và mốc CafeF `2022-11-26` bị
+loại khỏi lựa chọn vintage. Cùng ngày đó, hồ sơ đã qua kiểm chứng tài liệu theo
+policy hiện hành cần ghi rõ `publication_source` là `ISSUER_DISCLOSURE` hoặc
+`EXCHANGE_DISCLOSURE`. Khi cả nhóm kỳ thiếu vintage có ngày hợp lệ, kết quả
+giữ `UNVERIFIED_PUBLICATION_DATE`, nguyên nhân và `usable_from_date=null`.
+Ngày hợp lệ tiếp tục qua kiểm tra đúng tài liệu và lịch phiên hiện hành.
+Guard dùng [policy DATE_ONLY đã duyệt](../configs/data/financial_date_pit_v1.json).
+
+Mẫu PVS là evidence review. Tại thời điểm đối chiếu ban đầu, việc áp nguồn PTSC
+còn chờ duyệt. Quy tắc ghép vintage khi thiếu ID/hash vẫn cần `MANUAL_REVIEW_REQUIRED`.
+[Kết quả stage](CURRENT_STATUS.md#bctc-quý--đối-chiếu-ngày-công-bố-pvs-23112026).
+
 ## 2026-11-18 — Assessment release pointer V1 chỉ định artifact phục vụ Product
 
 Product Assessment chỉ được mở artifact được pin rõ trong
@@ -2147,3 +2175,21 @@ hiện hành giữ `automatic_field_approval=false`, `canonical_build=false`.
 12 design case là đặc tả, không phải chứng nhận engine/pipeline đã hoạt động.
 Đề xuất cần owner chấp thuận một lần trước khi áp acceptance mới trong stage sau;
 mọi artifact/policy cũ giữ nguyên. Chưa ghi quyết định owner cho D01–D06.
+
+
+## 2026-11-27 — Chuẩn hóa Universe bóc tách BCTC Quý HNX: 262 mã NON_FINANCIAL (Owner approved)
+
+Owner đã duyệt phương án chuẩn hóa Universe bóc tách BCTC theo từng Quý cho sàn HNX (2016–2025):
+- **Phạm vi phân cụm:** Giữ nguyên vẹn 262 mã doanh nghiệp phi tài chính (`NON_FINANCIAL`), tuân thủ
+  chuẩn mẫu B01-DN và B02-DN (TT 200/2014 & TT 133/2016), bảo đảm 100% tính tương thích với Cổng
+  kiểm định kế toán kép: `270 == 300 + 400` và `10 - 11 == 20`.
+- **Loại trừ 17 mã tài chính/đặc thù:** Đồng bộ với phương pháp luận của B-PIT Enriched
+  (`configs/experiments/bpit_enriched_v1.json` và `src/delta_t1/indicators/inputs.py`), loại bỏ 17 mã
+  thuộc `SECURITIES` (11 mã: APS, BVS, EVS, HBS, IVS, MBS, PSI, SHS, VFS, VIG, WSS), `BANK` (2 mã:
+  BAB, NVB) và `INSURANCE` (4 mã: PRE, PTI, PVI, VNR) khỏi Universe phân cụm B-PIT để tránh méo mó
+  không gian đặc trưng K-Means do khác biệt cấu trúc báo cáo tài chính và đòn bẩy.
+- **Quy chuẩn trích xuất KQKD Quý:** Lõi parser ưu tiên bóc tách Cột 1 ("Quý này 3 tháng") thay vì Cột 3
+  ("Lũy kế từ đầu năm") trên bảng KQKD; chuẩn hóa số âm qua hàm `clean_number()` (hỗ trợ cả định dạng
+  ngoặc đơn `(x)` và dấu trừ `-x`).
+- **Smoke test:** Kiểm thử trên 6 mã NON_FINANCIAL tiêu biểu: `CEO, PVS, IDC, VCS, PCE, TNG`.
+
