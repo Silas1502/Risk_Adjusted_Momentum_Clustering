@@ -1,4 +1,79 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/services/api";
+import type { BacktestSummaryResponse, BacktestTargetsResponse } from "@/types";
+import { ErrorBanner, LoadingCard } from "@/components/ui/StateViews";
+import {
+  NavDrawdownChart,
+  type PeriodFilter,
+} from "@/components/backtest/NavDrawdownChart";
+import { MetricsComparisonTable } from "@/components/backtest/MetricsComparisonTable";
+import { TargetPortfolioTable } from "@/components/backtest/TargetPortfolioTable";
+
 export default function BacktestPage() {
+  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>("ALL");
+  const [summary, setSummary] = useState<BacktestSummaryResponse | null>(null);
+  const [targets, setTargets] = useState<BacktestTargetsResponse | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string>("");
+
+  const [loadingSummary, setLoadingSummary] = useState(true);
+  const [loadingTargets, setLoadingTargets] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadSummary = useCallback(async (signal?: AbortSignal) => {
+    setLoadingSummary(true);
+    setError(null);
+    try {
+      const res = await api.getBacktestSummary(signal);
+      setSummary(res);
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Không thể tải dữ liệu /backtest/summary."
+      );
+    } finally {
+      setLoadingSummary(false);
+    }
+  }, []);
+
+  const loadTargets = useCallback(
+    async (decisionDate?: string, signal?: AbortSignal) => {
+      setLoadingTargets(true);
+      try {
+        const res = await api.getBacktestTargets(decisionDate, true, signal);
+        setTargets(res);
+        if (!decisionDate && res.decision_date) {
+          setSelectedDate(res.decision_date);
+        }
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Không thể tải dữ liệu /backtest/targets."
+        );
+      } finally {
+        setLoadingTargets(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadSummary(controller.signal);
+    void loadTargets(undefined, controller.signal);
+    return () => controller.abort();
+  }, [loadSummary, loadTargets]);
+
+  const handleDateChange = (nextDate: string) => {
+    setSelectedDate(nextDate);
+    void loadTargets(nextDate);
+  };
+
   return (
     <div className="max-w-6xl space-y-6">
       <header>
@@ -12,31 +87,67 @@ export default function BacktestPage() {
         </p>
       </header>
 
-      <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-        <h2 className="text-base font-semibold text-slate-900">
-          Kết quả Backtest 10 năm (NAV &amp; Bảng hiệu năng — không dùng Sharpe
-          Ratio)
-        </h2>
-        <div className="h-56 flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-200 rounded">
-          Kết nối API /backtest/summary để hiển thị biểu đồ NAV và bảng chỉ số
-          hiệu năng.
-        </div>
-      </section>
+      {error && (
+        <ErrorBanner
+          title="Lỗi tải dữ liệu Backtest"
+          message={error}
+          onRetry={() => {
+            void loadSummary();
+            void loadTargets(selectedDate || undefined);
+          }}
+        />
+      )}
 
-      <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">
-            Chi tiết lựa chọn tại ngày quyết định (decision_date)
-          </h2>
-          <span className="text-xs text-slate-500">
-            Top 30% được chọn · Phí mua 0.15% / bán 0.25% · Tối thiểu 10 mã
-          </span>
-        </div>
-        <div className="h-40 flex items-center justify-center text-sm text-slate-400 border border-dashed border-slate-200 rounded">
-          Kết nối API /backtest/targets để chọn decision_date và xem bảng Top
-          30% kèm 6 chỉ số (MC1–3, FC1–3) &amp; Ranking.
-        </div>
-      </section>
+      {loadingSummary ? (
+        <LoadingCard rows={8} heightClass="h-[440px]" />
+      ) : summary ? (
+        <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <h2 className="text-base font-semibold text-slate-900">
+              Kết quả Backtest 10 năm (2016–2025)
+            </h2>
+            <div className="inline-flex rounded-md border border-slate-200 bg-white p-1">
+              {(
+                [
+                  { id: "ALL", label: "Tất cả" },
+                  { id: "TRAIN", label: "Train (2016–2023)" },
+                  { id: "TEST", label: "Test (2024–2025)" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setPeriodFilter(tab.id)}
+                  className={`px-3 py-1 text-xs font-medium rounded transition-colors ${
+                    periodFilter === tab.id
+                      ? "bg-blue-900 text-white"
+                      : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <NavDrawdownChart
+            navSeries={summary.nav_series}
+            periodFilter={periodFilter}
+          />
+
+          <MetricsComparisonTable
+            metrics={summary.metrics}
+            periodFilter={periodFilter}
+          />
+        </section>
+      ) : null}
+
+      <TargetPortfolioTable
+        targets={targets}
+        selectedDate={selectedDate}
+        onDateChange={handleDateChange}
+        loading={loadingTargets}
+      />
     </div>
   );
 }

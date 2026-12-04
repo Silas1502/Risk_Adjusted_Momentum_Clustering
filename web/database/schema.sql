@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS financial_snapshots (
     exchange TEXT,
     quarter_key TEXT NOT NULL,
     year INT NOT NULL,
-    quarter INT NOT NULL,
+    quarter INT NOT NULL CHECK (quarter BETWEEN 1 AND 4),
     usable_from_date DATE,
     split TEXT NOT NULL CHECK (split IN ('TRAIN', 'TEST')),
     cluster_id INT,

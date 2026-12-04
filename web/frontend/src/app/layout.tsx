@@ -15,9 +15,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <body className="min-h-screen flex bg-slate-50 text-slate-900 antialiased">
+      <body className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC] text-[#0F172A] antialiased">
         <Sidebar />
-        <main className="flex-1 p-6 md:p-8 overflow-x-hidden">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-x-hidden">
+          {children}
+        </main>
       </body>
     </html>
   );

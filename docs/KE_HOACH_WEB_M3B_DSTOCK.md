@@ -178,6 +178,30 @@ web/
 | **Indexing** | Tạo B-Tree index trên `(as_of_date)`, `(ticker, as_of_date)` ở `market_snapshots`; `(quarter_key)`, `(ticker, usable_from_date)` ở `financial_snapshots`; `(decision_date, rank)` ở `m3_target_portfolios` để truy vấn < 50ms. |
 | **Giá trị NULL** | Cho phép `NULL` ở các cột chỉ số khi cổ phiếu thiếu dữ liệu ở kỳ tương ứng; tuyệt đối không dùng `DEFAULT 0`. |
 
+### 4.4. Quy chuẩn ánh xạ dữ liệu & Tiền xử lý hiển thị (`web/database/seed_data.py`)
+
+Khi đồng bộ dữ liệu từ các artifact nguồn vào Supabase, `seed_data.py` bắt buộc tuân thủ các quy định sau:
+
+1. **Quy chuẩn xử lý `ILLIQUID` & dữ liệu thiếu trong `market_snapshots`:**
+   - Giữ nguyên trạng `is_liquid = (liquidity_status == 'LIQUID')`, `cluster_id = cluster`, `cluster_label = cluster_name` theo đúng dữ liệu đã khóa trong `market_clustering_labels_2016_2025.parquet`.
+   - Đối với các bản ghi `ILLIQUID` (không có giá trị `*_t1`), đặt `pca_x = NULL` và `pca_y = NULL`; không nội suy hoặc điền `0`.
+
+2. **Quy chuẩn tính tọa độ PCA 2D (`pca_x`, `pca_y`) phục vụ trực quan hóa:**
+   - Sử dụng `PCA(n_components=2, random_state=42)` và chỉ **`.fit()` trên tập `TRAIN`** (`split == 'TRAIN'`) gồm các bản ghi hợp lệ (Thị trường: `is_liquid == True` và đủ 9 biến `*_t1`; Tài chính: `cluster != -1` và đủ 9 biến `*_t1`), sau đó áp dụng **`.transform()`** cho cả hai tập `TRAIN` và `TEST` nhằm chống rò rỉ dữ liệu ngoài mẫu (Data Leakage) và giữ hệ trục tọa độ cố định xuyên suốt 2016–2025.
+   - Lưu thông số thành phần chính (`components_` và `explained_variance_ratio_`) vào `run_manifests.config_json` để tầng API/Frontend gán nhãn giải thích ý nghĩa kinh tế cho trục `PC1` và `PC2`.
+
+3. **Quy chuẩn ánh xạ `financial_snapshots`:**
+   - Chuẩn hóa trường `quarter` từ `'Q1'..'Q4'` sang số nguyên `1..4`; `quarter_key` ánh xạ từ `quarter_id` (ví dụ `'2025_Q4'`).
+   - Trường `usable_from_date` ánh xạ trực tiếp từ `publication_date` của artifact nguồn (giữ `NULL` nếu khuyết thiếu, không tự cộng ngày).
+   - Trường `exchange` thực hiện đối chiếu (join) từ `artifacts/reports/m1-market-foundation-v2/per_security.csv` (để `NULL` nếu không khớp).
+   - Các bản ghi thiếu dữ liệu (`cluster == -1`) lưu nguyên `cluster_id = -1`, `cluster_label = cluster_name`, đồng thời giữ `pca_x = NULL`, `pca_y = NULL`.
+
+4. **Quy chuẩn ánh xạ `m3_target_portfolios` từ `target_portfolios_m3.json`:**
+   - Đọc nhánh `combined` (`{decision_date: {ticker: target_weight}}`); phân định `segment = 'TRAIN'` (`decision_date <= '2023-12-31'`) và `'TEST'` (`decision_date >= '2024-01-01'`).
+   - Gán `is_top_30 = True`, `status_flag = 'SELECTED'`, và đánh số `rank` từ `1..N` theo `target_weight` giảm dần (trường hợp bằng tỷ trọng thì sắp xếp theo thứ tự `ticker`).
+   - Thực hiện join lấy 6 tiêu chí thực tế từ dữ liệu đã có: `mc1_mom_126`, `mc2_downside_vol_63`, `mc3_liquidity_21` từ `market_snapshots` tại đúng `decision_date`; `fc1_roe` (`roe_ttm`), `fc2_f_score` (`f_score`), `fc3_z_score` (`z_score_dp`) từ bản ghi `financial_snapshots` mới nhất thỏa mãn `usable_from_date <= decision_date` (giữ `NULL` nếu thiếu).
+   - Trường `combined_score` giữ `NULL` do artifact gốc không xuất trường này (không tự tính lại công thức xếp hạng ở tầng DB/Web).
+
 ---
 
 ## 5. Thiết kế Backend API (FastAPI Read-Only)
@@ -255,6 +279,7 @@ Các bản thiết kế giao diện chuẩn cho 4 tab đã được lưu trong t
 | P2 | **Render (Backend)** | Deploy thư mục `web/backend` (Python FastAPI). Khai báo `SUPABASE_URL`, `SUPABASE_KEY`, `CORS_ORIGINS`. Không đưa thư mục `data/` 2 GB lên build Docker/Render. | Bắt buộc |
 | P3 | **Vercel (Frontend)** | Deploy thư mục `web/frontend` (Next.js). Khai báo `NEXT_PUBLIC_API_URL` trỏ tới URL Render. | Bắt buộc |
 | P4 | **Kiểm tra End-to-End** | Verify `GET /health` trên Render, verify 4 tab trên Vercel URL đọc đúng số liệu từ Supabase, kiểm tra `node --check` / `next build`. | Bắt buộc |
+| P5 | **Keep-Alive (Chống ngủ & Chống pause)** | 1. Dùng **UptimeRobot** hoặc **cron-job.org** ping `GET https://<render-url>/health` mỗi **10–14 phút** (trong khung giờ sử dụng hoặc 24/7 nếu Render chỉ chạy 1 service dưới 750 giờ/tháng) để chống Render Free ngủ đông sau 15 phút.<br>2. Endpoint `GET /health` đã thực hiện truy vấn `SELECT` nhẹ vào `run_manifests`, giúp Supabase luôn có hoạt động đọc và tránh bị `Paused` sau 7 ngày.<br>3. *(Dự phòng)* Thêm `.github/workflows/keep_alive.yml` chạy định kỳ mỗi 3 ngày gọi `GET /health`. | Khuyến nghị |
 
 ---
 
@@ -263,5 +288,6 @@ Các bản thiết kế giao diện chuẩn cho 4 tab đã được lưu trong t
 - [ ] Toàn bộ 4 tab (`Tổng quan`, `Phân cụm`, `Backtest & Chiến lược`, `Tìm kiếm`) hoạt động mượt mà với Sidebar dọc bên trái.
 - [ ] Số liệu Backtest trên web khớp 100% với `data/experiments/m3/canonical_run_2016_2025/m3_performance_metrics_train_test.csv` và không xuất hiện Sharpe Ratio.
 - [ ] Tab Tìm kiếm hiển thị tách biệt Thị trường (theo tháng) và Tài chính B-PIT (theo quý + `usable_from_date`) với đầy đủ 19 chỉ số tài chính, không biến `NULL` thành `0`.
-- [ ] Backend FastAPI trên Render mở được `/docs` và `/health` trả về `ok`.
+- [ ] Backend FastAPI trên Render mở được `/docs` và `/health` trả về `ok` (kèm `supabase_connected: true`).
+- [ ] Đã cấu hình lịch ping `/health` (UptimeRobot / cron-job.org hoặc GitHub Actions) để chống Render sleep và Supabase pause.
 - [ ] Frontend Next.js trên Vercel hiển thị tốt trên cả desktop và mobile.

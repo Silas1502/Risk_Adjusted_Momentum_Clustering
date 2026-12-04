@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_anon_key: str = ""
     cors_origins: str = "http://localhost:3000"
+    cors_origin_regex: str = ""
+    cache_ttl_seconds: int = 3600
 
     model_config = SettingsConfigDict(
         env_file=".env",
