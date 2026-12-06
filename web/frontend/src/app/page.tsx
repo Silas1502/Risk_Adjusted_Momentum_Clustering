@@ -37,7 +37,7 @@ export default function OverviewPage() {
 
   if (loading) {
     return (
-      <div className="max-w-6xl space-y-6">
+      <div className="max-w-[1440px] w-full space-y-6">
         <LoadingCard rows={3} heightClass="h-36" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <LoadingCard rows={2} heightClass="h-28" />
@@ -55,7 +55,7 @@ export default function OverviewPage() {
 
   if (error || !data) {
     return (
-      <div className="max-w-6xl space-y-6">
+      <div className="max-w-[1440px] w-full space-y-6">
         <ErrorBanner
           title="Không thể tải dữ liệu Tổng quan (/overview)"
           message={
@@ -73,7 +73,7 @@ export default function OverviewPage() {
   const upcom = data.exchanges?.UPCoM ?? 0;
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="max-w-[1440px] w-full space-y-6">
       <section className="bg-white border border-slate-200 rounded-lg p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-mono bg-slate-100 text-slate-700 border border-slate-200">

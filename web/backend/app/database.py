@@ -4,6 +4,7 @@ from functools import lru_cache
 import threading
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 from supabase import Client, create_client
@@ -14,13 +15,26 @@ _CACHE_LOCK = threading.Lock()
 _TTL_CACHE: dict[str, tuple[float, Any]] = {}
 
 
+def _normalize_supabase_url(raw_url: str) -> str:
+    """Chuan hoa SUPABASE_URL ve dang https://<project>.supabase.co (loai bo /rest/v1 hoac dau / du)."""
+    cleaned = raw_url.strip().strip('"').strip("'")
+    if not cleaned:
+        return ""
+    parsed = urlsplit(cleaned)
+    if parsed.scheme and parsed.netloc:
+        return f"{parsed.scheme}://{parsed.netloc}"
+    return cleaned.rstrip("/")
+
+
 @lru_cache
 def get_supabase_client() -> Client | None:
     """Khoi tao Supabase client neu da cau hinh URL va Key."""
     settings = get_settings()
-    if not settings.supabase_url or not settings.supabase_anon_key:
+    url = _normalize_supabase_url(settings.supabase_url)
+    key = settings.supabase_anon_key.strip().strip('"').strip("'")
+    if not url or not key:
         return None
-    return create_client(settings.supabase_url, settings.supabase_anon_key)
+    return create_client(url, key)
 
 
 def require_supabase_client() -> Client:
@@ -77,6 +91,25 @@ def _apply_filters(query: Any, filters: list[tuple[str, str, Any]] | None) -> An
     return query
 
 
+def _execute_with_retry(build_query, retries: int = 3):
+    """Thu lai khi gap loi ket noi tam thoi (Server disconnected / timeout)."""
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        try:
+            return build_query().execute()
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc).lower()
+            is_transient = any(
+                token in msg
+                for token in ("disconnected", "remoteprotocolerror", "timeout", "connection", "reset")
+            )
+            if not is_transient or attempt == retries - 1:
+                raise
+            time.sleep(0.15 * (attempt + 1))
+    raise last_exc  # pragma: no cover
+
+
 def fetch_all_rows(
     client: Client,
     table: str,
@@ -89,12 +122,15 @@ def fetch_all_rows(
     rows: list[dict[str, Any]] = []
     offset = 0
     while True:
-        query = client.table(table).select(select)
-        query = _apply_filters(query, filters)
-        if order_by is not None:
-            col, desc = order_by
-            query = query.order(col, desc=desc)
-        resp = query.range(offset, offset + page_size - 1).execute()
+        def _build(off: int = offset):
+            query = client.table(table).select(select)
+            query = _apply_filters(query, filters)
+            if order_by is not None:
+                col, desc = order_by
+                query = query.order(col, desc=desc)
+            return query.range(off, off + page_size - 1)
+
+        resp = _execute_with_retry(_build)
         batch = resp.data or []
         rows.extend(batch)
         if len(batch) < page_size:
@@ -118,10 +154,13 @@ def fetch_distinct_desc(
     cursor: Any | None = None
 
     for _ in range(max_steps):
-        query = client.table(table).select(select_str)
-        if cursor is not None:
-            query = query.lt(column, cursor)
-        resp = query.order(column, desc=True).limit(1).execute()
+        def _build(cur: Any = cursor):
+            query = client.table(table).select(select_str)
+            if cur is not None:
+                query = query.lt(column, cur)
+            return query.order(column, desc=True).limit(1)
+
+        resp = _execute_with_retry(_build)
         data = resp.data or []
         if not data:
             break
@@ -132,13 +171,14 @@ def fetch_distinct_desc(
             break
 
         if prefer_non_null_col and row.get(prefer_non_null_col) is None:
-            non_null_resp = (
-                client.table(table)
-                .select(select_str)
-                .eq(column, val)
-                .not_.is_(prefer_non_null_col, "null")
-                .limit(1)
-                .execute()
+            non_null_resp = _execute_with_retry(
+                lambda v=val: (
+                    client.table(table)
+                    .select(select_str)
+                    .eq(column, v)
+                    .not_.is_(prefer_non_null_col, "null")
+                    .limit(1)
+                )
             )
             if non_null_resp.data:
                 row = non_null_resp.data[0]

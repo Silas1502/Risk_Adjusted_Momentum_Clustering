@@ -116,7 +116,7 @@ function SearchContent() {
       : "Chưa có dữ liệu";
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div className="max-w-[1440px] w-full space-y-5">
       <div ref={containerRef} className="relative">
         <form
           onSubmit={handleSubmit}
@@ -221,7 +221,7 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-6xl space-y-5">
+        <div className="max-w-[1440px] w-full space-y-5">
           <LoadingCard rows={2} heightClass="h-16" />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <LoadingCard rows={8} heightClass="h-[520px]" />

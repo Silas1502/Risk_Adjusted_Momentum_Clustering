@@ -75,7 +75,7 @@ export default function BacktestPage() {
   };
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="max-w-[1440px] w-full space-y-6">
       <header>
         <h1 className="text-xl font-bold text-slate-900">
           Backtest &amp; Chiến lược DStock M1–M2–M3 (2016–2025)

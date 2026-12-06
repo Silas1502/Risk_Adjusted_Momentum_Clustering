@@ -17,7 +17,6 @@ export interface OverviewResponse {
 
 export interface FinancialQuarterItem {
   quarter_key: string;
-  usable_from_date: string | null;
 }
 
 export interface ClusteringDatesResponse {
@@ -26,6 +25,7 @@ export interface ClusteringDatesResponse {
 }
 
 export interface PCAInfo {
+  projection_method?: string | null;
   axis_labels: Record<string, string>;
   explained_variance_ratio: number[];
   loadings: Record<string, Record<string, number>>;
@@ -135,7 +135,6 @@ export interface UnclusteredFinancialItem {
 export interface FinancialClusteringResponse {
   system: "financial";
   quarter_key: string;
-  usable_from_date: string | null;
   split: string | null;
   total: number;
   clustered_count: number;

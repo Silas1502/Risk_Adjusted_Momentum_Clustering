@@ -102,7 +102,7 @@ export default function ClusteringPage() {
   const activeData = system === "market" ? marketData : financialData;
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div className="max-w-[1440px] w-full space-y-5">
       {/* Top Controls */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="inline-flex rounded-md border border-slate-200 bg-white p-1">
@@ -159,17 +159,14 @@ export default function ClusteringPage() {
                 {(dates?.financial_quarters ?? []).map((q) => (
                   <option key={q.quarter_key} value={q.quarter_key}>
                     {formatQuarterLabel(q.quarter_key)}
-                    {q.usable_from_date
-                      ? ` (usable: ${q.usable_from_date})`
-                      : ""}
                   </option>
                 ))}
               </select>
             )}
           </div>
           <span className="text-[11px] italic text-slate-500">
-            Khi chuyển sang Tài chính B-PIT, kỳ snapshot đổi sang quý kèm{" "}
-            <code>usable_from_date</code>.
+            Khi chuyển sang Tài chính B-PIT, kỳ snapshot đổi sang quý (ngày công bố{" "}
+            <code>usable_from_date</code> hiển thị riêng cho từng mã trên tooltip).
           </span>
         </div>
       </div>
@@ -226,12 +223,9 @@ export default function ClusteringPage() {
               </span>
             </div>
 
-            {system === "financial" && financialData?.usable_from_date && (
-              <div className="text-xs bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-700">
-                Ngày khả dụng PIT (<code>usable_from_date</code>):{" "}
-                <strong className="font-mono text-slate-900">
-                  {financialData.usable_from_date}
-                </strong>
+            {system === "financial" && financialData && (
+              <div className="text-xs bg-slate-50 border border-slate-200 rounded px-3 py-2 text-slate-600">
+                Mỗi doanh nghiệp có ngày công bố PIT (<code>usable_from_date</code>) riêng — di chuột vào điểm trên biểu đồ hoặc tra cứu ở Tab <strong>Tìm kiếm</strong> để xem chi tiết.
               </div>
             )}
 
@@ -254,7 +248,7 @@ export default function ClusteringPage() {
                           tách riêng
                         </span>
                       </div>
-                      <span className="font-semibold text-slate-700">
+                      <span className="font-semibold text-slate-700 whitespace-nowrap shrink-0">
                         {st.count.toLocaleString("vi-VN")} ({st.pct_of_total}%)
                       </span>
                     </div>
@@ -264,9 +258,9 @@ export default function ClusteringPage() {
                 return (
                   <div
                     key={st.cluster_id ?? idx}
-                    className="flex items-center justify-between text-sm"
+                    className="flex items-center justify-between gap-3 text-sm"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
                         className="w-3 h-3 rounded-full shrink-0"
                         style={{ backgroundColor: meta.color }}
@@ -275,7 +269,7 @@ export default function ClusteringPage() {
                         Cụm {meta.viLabel}
                       </span>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right whitespace-nowrap shrink-0">
                       <span
                         className="font-bold"
                         style={{ color: meta.color }}

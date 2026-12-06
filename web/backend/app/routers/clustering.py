@@ -1,8 +1,10 @@
 """Router cho Tab Phan cum (Thi truong & Tai chinh B-PIT)."""
 
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import re
+import threading
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
@@ -33,6 +35,8 @@ from app.schemas import (
 router = APIRouter(prefix="/clustering", tags=["Clustering"])
 
 _QUARTER_KEY_RE = re.compile(r"^\d{4}_Q[1-4]$")
+_DATES_LOCK = threading.Lock()
+_ANCHOR_TICKER = "FPT"
 
 
 def _extract_pca_info(client: Any, branch: str) -> PCAInfo | None:
@@ -48,6 +52,7 @@ def _extract_pca_info(client: Any, branch: str) -> PCAInfo | None:
     if not isinstance(pca_meta, dict):
         return None
     return PCAInfo(
+        projection_method=pca_meta.get("projection_method"),
         axis_labels=pca_meta.get("axis_labels") or {},
         explained_variance_ratio=pca_meta.get("explained_variance_ratio") or [],
         loadings=pca_meta.get("loadings") or {},
@@ -122,38 +127,64 @@ def get_clustering_dates() -> ClusteringDatesResponse:
     if cached is not None:
         return cached
 
-    client = require_supabase_client()
-    try:
-        mkt_rows = fetch_distinct_desc(client, "market_snapshots", "as_of_date")
-        fin_rows = fetch_distinct_desc(
-            client,
-            "financial_snapshots",
-            "quarter_key",
-            extra_select=["usable_from_date"],
-            prefer_non_null_col="usable_from_date",
-        )
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Loi truy van moc thoi gian: {exc}") from exc
+    with _DATES_LOCK:
+        cached = cache_get("clustering:dates")
+        if cached is not None:
+            return cached
 
-    market_dates = [str(r["as_of_date"]) for r in mkt_rows if r.get("as_of_date")]
-    financial_quarters = [
-        FinancialQuarterItem(
-            quarter_key=str(r["quarter_key"]),
-            usable_from_date=r.get("usable_from_date"),
-        )
-        for r in fin_rows
-        if r.get("quarter_key")
-    ]
+        client = require_supabase_client()
+        try:
+            def _fetch_mkt():
+                resp = (
+                    client.table("market_snapshots")
+                    .select("as_of_date")
+                    .eq("ticker", _ANCHOR_TICKER)
+                    .order("as_of_date", desc=True)
+                    .limit(500)
+                    .execute()
+                )
+                rows = resp.data or []
+                if rows:
+                    return rows
+                return fetch_distinct_desc(client, "market_snapshots", "as_of_date")
 
-    result = ClusteringDatesResponse(
-        market_dates=market_dates,
-        financial_quarters=financial_quarters,
-    )
-    if market_dates or financial_quarters:
-        cache_set("clustering:dates", result)
-    return result
+            def _fetch_fin():
+                resp = (
+                    client.table("financial_snapshots")
+                    .select("quarter_key")
+                    .eq("ticker", _ANCHOR_TICKER)
+                    .order("quarter_key", desc=True)
+                    .limit(200)
+                    .execute()
+                )
+                rows = resp.data or []
+                if rows:
+                    return rows
+                return fetch_distinct_desc(client, "financial_snapshots", "quarter_key")
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                fut_mkt = pool.submit(_fetch_mkt)
+                fut_fin = pool.submit(_fetch_fin)
+                mkt_rows = fut_mkt.result()
+                fin_rows = fut_fin.result()
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Loi truy van moc thoi gian: {exc}") from exc
+
+        market_dates = list(dict.fromkeys(str(r["as_of_date"]) for r in mkt_rows if r.get("as_of_date")))
+        financial_quarters = [
+            FinancialQuarterItem(quarter_key=qk)
+            for qk in dict.fromkeys(str(r["quarter_key"]) for r in fin_rows if r.get("quarter_key"))
+        ]
+
+        result = ClusteringDatesResponse(
+            market_dates=market_dates,
+            financial_quarters=financial_quarters,
+        )
+        if market_dates or financial_quarters:
+            cache_set("clustering:dates", result)
+        return result
 
 
 @router.get("/market", response_model=MarketClusteringResponse)
@@ -166,12 +197,21 @@ def get_market_clustering(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="as_of_date phai co dinh dang YYYY-MM-DD.") from exc
 
+    cache_key = f"clustering:market:{as_of_date}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     client = require_supabase_client()
     try:
         rows = fetch_all_rows(
             client,
             "market_snapshots",
-            select="*",
+            select=(
+                "ticker, exchange, as_of_date, split, cluster_id, cluster_label, "
+                "is_liquid, pca_x, pca_y, mom_21, mom_63, mom_126, mom_252, "
+                "vol_63, downside_vol_63, mdd_126, beta_126, liquidity_21"
+            ),
             filters=[("eq", "as_of_date", as_of_date)],
             order_by=("ticker", False),
         )
@@ -217,7 +257,7 @@ def get_market_clustering(
     )
 
     items = [MarketClusterPoint(**r) for r in liquid_rows]
-    return MarketClusteringResponse(
+    result = MarketClusteringResponse(
         as_of_date=as_of_date,
         split=rows[0].get("split"),
         total=len(rows),
@@ -229,16 +269,22 @@ def get_market_clustering(
         items=items,
         illiquid_items=illiquid_items,
     )
+    return cache_set(cache_key, result)
 
 
 @router.get("/financial", response_model=FinancialClusteringResponse)
 def get_financial_clustering(
     quarter_key: str = Query(..., description="Ma ky quy, vi du: 2025_Q4"),
 ) -> FinancialClusteringResponse:
-    """Tra ve du lieu phan cum Tai chinh B-PIT (PC1, PC2, tam cum, usable_from_date)."""
+    """Tra ve du lieu phan cum Tai chinh B-PIT (PC1, PC2, tam cum; usable_from_date theo tung ma)."""
     qk = quarter_key.strip().upper()
     if not _QUARTER_KEY_RE.match(qk):
         raise HTTPException(status_code=400, detail="quarter_key phai co dinh dang YYYY_Q1..YYYY_Q4 (VD: 2025_Q4).")
+
+    cache_key = f"clustering:financial:{qk}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
 
     client = require_supabase_client()
     try:
@@ -289,13 +335,9 @@ def get_financial_clustering(
         unclustered_label="MISSING_DATA",
     )
 
-    pub_dates = [str(r["usable_from_date"]) for r in rows if r.get("usable_from_date")]
-    rep_usable_date = max(pub_dates) if pub_dates else None
-
     items = [FinancialClusterPoint(**r) for r in clustered_rows]
-    return FinancialClusteringResponse(
+    result = FinancialClusteringResponse(
         quarter_key=qk,
-        usable_from_date=rep_usable_date,
         split=rows[0].get("split"),
         total=len(rows),
         clustered_count=len(items),
@@ -306,3 +348,4 @@ def get_financial_clustering(
         items=items,
         unclustered_items=unclustered_items,
     )
+    return cache_set(cache_key, result)

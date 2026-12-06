@@ -28,7 +28,7 @@ Xây dựng ứng dụng web **fullstack** cho phân hệ hiển thị **M3-B (D
 ### Nguyên tắc bắt buộc của tầng Web
 
 - **Chỉ đọc (Read-only serving):** Backend và Frontend chỉ đọc dữ liệu đã được pipeline M1–M2–M3 tính toán, xác minh và khóa trong `manifest.json`. Không fit lại mô hình K-Means, không tính lại feature/PIT trên web.
-- **Tách bạch 2 hệ phân cụm:** Thị trường (`K-Means k=3`, cập nhật theo tháng `as_of_date`) và Tài chính B-PIT (`K-Means k=2`, cập nhật theo quý kèm `usable_from_date`) luôn được hiển thị đúng tần suất thời gian riêng biệt.
+- **Tách bạch 2 hệ phân cụm:** Thị trường (`K-Means k=3`, cập nhật theo tháng `as_of_date`) và Tài chính B-PIT (`K-Means k=2`, cập nhật theo quý, mỗi mã có `usable_from_date` riêng theo ngày công bố thực tế) luôn được hiển thị đúng tần suất thời gian riêng biệt.
 - **Trung thực dữ liệu thiếu:** Giá trị thiếu hoặc trạng thái `ILLIQUID`, `STALE` hiển thị rõ `N/A` / badge trạng thái, tuyệt đối không forward-fill hay biến thành `0`.
 - **Chuẩn báo cáo M3:** Không hiển thị **Sharpe Ratio** trong các bảng hiệu năng Development/Holdout (sử dụng Tổng LN, CAGR, Độ biến động, Max Drawdown, Calmar Ratio, Tỷ lệ tháng dương, Số CP TB).
 - **Không khuyến nghị đầu tư:** Hiển thị nhãn lưu ý đây là kết quả nghiên cứu định lượng, không phải khuyến nghị mua/bán.
@@ -147,15 +147,15 @@ web/
    - **Phục vụ trên Web:** Hiển thị badge phiên bản ở góc dưới Sidebar và các thẻ thông số tổng quan trên **Tab Tổng quan** & **Tab Backtest**.
 
 2. **`market_snapshots` — Dữ liệu phân cụm & 9 đặc trưng Thị trường theo tháng**
-   - **Mục đích:** Gộp kết quả nhãn cụm từ `market_clustering_labels_2016_2025.parquet` và 9 đặc trưng động lượng–rủi ro từ `feature_snapshots.parquet` cho 120 snapshot cuối tháng (`2016–2025`), phân vùng rõ `TRAIN` (`2016–2023`) và `TEST` (`2024–2025`). Lưu thêm tọa độ chiếu PCA 2D (`pca_x` = `PC1`, `pca_y` = `PC2`, tính sẵn offline từ 9 đặc trưng chuẩn hóa T1) để frontend vẽ trực tiếp biểu đồ scatter tách cụm rõ ràng mà không tính lại trên web.
+   - **Mục đích:** Gộp kết quả nhãn cụm từ `market_clustering_labels_2016_2025.parquet` và 9 đặc trưng động lượng–rủi ro từ `feature_snapshots.parquet` cho 120 snapshot cuối tháng (`2016–2025`), phân vùng rõ `TRAIN` (`2016–2023`) và `TEST` (`2024–2025`). Lưu thêm tọa độ chiếu **LDA 2D** (`pca_x` = `LD1`, `pca_y` = `LD2`, tính sẵn offline từ 9 đặc trưng chuẩn hóa T1 fit trên `TRAIN`) để frontend vẽ trực tiếp biểu đồ scatter tách rõ 3 cụm mà không tính lại trên web.
    - **Phục vụ trên Web:**
-     - **Tab Phân cụm (chế độ Thị trường):** Vẽ biểu đồ Scatter 2D trên trục `PC1 – PC2` theo `as_of_date`, thống kê tỷ trọng 3 cụm (`Dẫn dắt`, `Bình ổn`, `Tụt hậu`) và tách riêng nhóm `ILLIQUID`.
+     - **Tab Phân cụm (chế độ Thị trường):** Vẽ biểu đồ Scatter 2D trên trục `LD1 – LD2` theo `as_of_date`, thống kê tỷ trọng 3 cụm (`Dẫn dắt`, `Bình ổn`, `Tụt hậu`) và tách riêng nhóm `ILLIQUID`.
      - **Tab Tìm kiếm (cột trái):** Vẽ dải timeline 120 tháng và bảng 9 đặc trưng mới nhất của từng mã.
 
 3. **`financial_snapshots` — Dữ liệu phân cụm B-PIT & đủ 19 chỉ số Tài chính theo quý**
    - **Mục đích:** Gộp nhãn cụm tài chính (`financial_clustering_labels_2016_2025.parquet`) với bộ 19 chỉ số tài chính quý (`quarterly_indicators_2016_2025.parquet`) theo 40 kỳ quý (`2016–2025`), kèm tọa độ chiếu PCA 2D (`pca_x` = `PC1`, `pca_y` = `PC2`, tính sẵn offline từ 9 đặc trưng tài chính chuẩn hóa T1). Bảng giữ nguyên cột `usable_from_date` (ngày công bố hợp lệ theo Point-in-Time) và giữ nguyên `NULL` cho các ô thiếu dữ liệu (tuyệt đối không điền `0`).
    - **Phục vụ trên Web:**
-     - **Tab Phân cụm (chế độ Tài chính B-PIT):** Vẽ biểu đồ Scatter 2D trên trục `PC1 – PC2` theo kỳ quý, thống kê tỷ trọng 2 cụm (`Lành mạnh`, `Kém hiệu quả`) kèm `usable_from_date`.
+     - **Tab Phân cụm (chế độ Tài chính B-PIT):** Vẽ biểu đồ Scatter 2D trên trục `PC1 – PC2` theo kỳ quý, thống kê tỷ trọng 2 cụm (`Lành mạnh`, `Kém hiệu quả`) và hiển thị `usable_from_date` riêng của từng mã trên tooltip.
      - **Tab Tìm kiếm (cột phải):** Vẽ dải timeline 40 quý và hiển thị bảng đầy đủ 19 chỉ số (Định giá & Quy mô, Hiệu quả sinh lời & Tăng trưởng, Đòn bẩy & Điểm chất lượng), render `N/A` khi giá trị là `NULL`.
 
 4. **`m3_performance_metrics` — Bảng tổng hợp hiệu năng Backtest M3 (Train & Test)**
@@ -186,9 +186,10 @@ Khi đồng bộ dữ liệu từ các artifact nguồn vào Supabase, `seed_dat
    - Giữ nguyên trạng `is_liquid = (liquidity_status == 'LIQUID')`, `cluster_id = cluster`, `cluster_label = cluster_name` theo đúng dữ liệu đã khóa trong `market_clustering_labels_2016_2025.parquet`.
    - Đối với các bản ghi `ILLIQUID` (không có giá trị `*_t1`), đặt `pca_x = NULL` và `pca_y = NULL`; không nội suy hoặc điền `0`.
 
-2. **Quy chuẩn tính tọa độ PCA 2D (`pca_x`, `pca_y`) phục vụ trực quan hóa:**
-   - Sử dụng `PCA(n_components=2, random_state=42)` và chỉ **`.fit()` trên tập `TRAIN`** (`split == 'TRAIN'`) gồm các bản ghi hợp lệ (Thị trường: `is_liquid == True` và đủ 9 biến `*_t1`; Tài chính: `cluster != -1` và đủ 9 biến `*_t1`), sau đó áp dụng **`.transform()`** cho cả hai tập `TRAIN` và `TEST` nhằm chống rò rỉ dữ liệu ngoài mẫu (Data Leakage) và giữ hệ trục tọa độ cố định xuyên suốt 2016–2025.
-   - Lưu thông số thành phần chính (`components_` và `explained_variance_ratio_`) vào `run_manifests.config_json` để tầng API/Frontend gán nhãn giải thích ý nghĩa kinh tế cho trục `PC1` và `PC2`.
+2. **Quy chuẩn tính tọa độ chiếu 2D (`pca_x`, `pca_y`) phục vụ trực quan hóa:**
+   - **Thị trường ($k=3$):** Sử dụng **LDA 2D** (`LinearDiscriminantAnalysis(n_components=2)`) và chỉ **`.fit()` trên tập `TRAIN`** (`split == 'TRAIN'`, `is_liquid == True`, đủ 9 biến `*_t1`), sau đó áp dụng **`.transform()`** cho cả `TRAIN` và `TEST` nhằm tách rõ 3 cụm mà vẫn giữ hệ trục cố định, chống rò rỉ dữ liệu.
+   - **Tài chính B-PIT ($k=2$):** Sử dụng **PCA 2D** (`PCA(n_components=2, random_state=42)`) và chỉ **`.fit()` trên tập `TRAIN`** (`split == 'TRAIN'`, `cluster != -1`, đủ 9 biến `*_t1`), sau đó áp dụng **`.transform()`** cho cả `TRAIN` và `TEST`.
+   - Lưu thông số thành phần (`loadings`, `explained_variance_ratio`, `axis_labels`) vào `run_manifests.config_json` để tầng API/Frontend gán nhãn giải thích ý nghĩa kinh tế cho các trục.
 
 3. **Quy chuẩn ánh xạ `financial_snapshots`:**
    - Chuẩn hóa trường `quarter` từ `'Q1'..'Q4'` sang số nguyên `1..4`; `quarter_key` ánh xạ từ `quarter_id` (ví dụ `'2025_Q4'`).
@@ -211,9 +212,9 @@ Khi đồng bộ dữ liệu từ các artifact nguồn vào Supabase, `seed_dat
 | B1 | Swagger UI `/docs` | Tự động sinh tài liệu OpenAPI từ FastAPI + Pydantic schemas | Bắt buộc |
 | B2 | `GET /health` | Kiểm tra trạng thái sống của API, kết nối Supabase và phiên bản `manifest` đang phục vụ | Bắt buộc |
 | B3 | `GET /overview` | Trả về metadata tổng quan: số mã (1.522), phân bổ 3 sàn (HOSE/HNX/UPCoM), giai đoạn 2016–2025, cấu hình run từ `run_manifests` | Bắt buộc |
-| B4 | `GET /clustering/dates` | Trả về danh sách các mốc thời gian hợp lệ (`market_dates`: 120 tháng; `financial_quarters`: 40 quý kèm `usable_from_date`) | Bắt buộc |
+| B4 | `GET /clustering/dates` | Trả về danh sách các mốc thời gian hợp lệ (`market_dates`: 120 tháng; `financial_quarters`: 40 quý) | Bắt buộc |
 | B5 | `GET /clustering/market?as_of_date=YYYY-MM-DD` | Trả về danh sách mã tại snapshot tháng, tọa độ `PC1`/`PC2` (`pca_x`, `pca_y`), tâm cụm 2D, nhãn giải thích trục từ trọng số PCA, giá trị gốc cho tooltip, thống kê tỷ trọng 3 cụm (`Dẫn dắt`, `Bình ổn`, `Tụt hậu`) và tách riêng nhóm `ILLIQUID` | Bắt buộc |
-| B6 | `GET /clustering/financial?quarter_key=2025_Q4` | Trả về danh sách mã tại kỳ quý B-PIT, tọa độ `PC1`/`PC2` (`pca_x`, `pca_y`), tâm cụm 2D, nhãn giải thích trục từ trọng số PCA, giá trị gốc cho tooltip và thống kê tỷ trọng 2 cụm (`Lành mạnh`, `Kém hiệu quả`) kèm `usable_from_date` | Bắt buộc |
+| B6 | `GET /clustering/financial?quarter_key=2025_Q4` | Trả về danh sách mã tại kỳ quý B-PIT (mỗi điểm kèm `usable_from_date` riêng theo ngày công bố thực tế), tọa độ `PC1`/`PC2` (`pca_x`, `pca_y`), tâm cụm 2D, nhãn giải thích trục từ trọng số PCA, giá trị gốc cho tooltip và thống kê tỷ trọng 2 cụm (`Lành mạnh`, `Kém hiệu quả`) | Bắt buộc |
 | B7 | `GET /backtest/summary` | Trả về bảng chỉ số hiệu năng từ `m3_performance_metrics` (tách Train/Test, 4 chiến lược, không Sharpe Ratio) + chuỗi NAV/Drawdown từ `m3_nav_series` | Bắt buộc |
 | B8 | `GET /backtest/targets?decision_date=YYYY-MM-DD` | Trả về danh sách `decision_date` khả dụng và bảng xếp hạng danh mục tại ngày quyết định (Top 30%, 6 chỉ số `MC1..3` & `FC1..3`, `rank`, `target_weight`) | Bắt buộc |
 | B9 | `GET /stocks/search?q=FPT` | Autocomplete gợi ý mã cổ phiếu (tên mã, sàn) phục vụ ô tìm kiếm | Bắt buộc |
@@ -237,7 +238,7 @@ Khi đồng bộ dữ liệu từ các artifact nguồn vào Supabase, `seed_dat
 | # | Route & Tab | Thành phần bắt buộc | Mức độ |
 |---|-------------|---------------------|--------|
 | F1 | `/` — **Tổng quan** | 1. Hero giới thiệu mục đích website (chế độ chỉ đọc từ dữ liệu khóa).<br>2. 4 thẻ giới thiệu dữ liệu (1.522 mã, HOSE/HNX/UPCoM, 2016–2025 + 2015 đệm, 120 tháng & 40 quý B-PIT).<br>3. 2 cột giải thích mục đích **Phân cụm (M2)** và mục đích **Backtest (M3)**. | Bắt buộc |
-| F2 | `/clustering` — **Phân cụm** | 1. 2 nút chuyển (Segmented Toggle): **Thị trường (K-Means k=3)** \| **Tài chính B-PIT (K-Means k=2)**.<br>2. Bộ chọn thời gian snapshot (`as_of_date` hoặc kỳ quý kèm `usable_from_date`).<br>3. Biểu đồ Scatter 2D cố định dùng trục **`PC1` – `PC2` (PCA 2D)** (kèm chú thích các biến đóng góp chính trên nhãn trục, vẽ tâm cụm, tooltip hiển thị giá trị chỉ số gốc; không thêm nút chuyển sang 2 biến gốc) + thẻ thống kê tỷ trọng cụm.<br>4. Bảng giải thích ý nghĩa các chỉ số (tự đổi theo hệ Thị trường hoặc Tài chính đang chọn). | Bắt buộc |
+| F2 | `/clustering` — **Phân cụm** | 1. 2 nút chuyển (Segmented Toggle): **Thị trường (K-Means k=3)** \| **Tài chính B-PIT (K-Means k=2)**.<br>2. Bộ chọn thời gian snapshot (`as_of_date` theo tháng hoặc `quarter_key` theo quý; `usable_from_date` hiển thị theo từng mã trên tooltip).<br>3. Biểu đồ Scatter 2D cố định: Thị trường dùng **`LD1 – LD2` (LDA 2D)**, Tài chính dùng **`PC1 – PC2` (PCA 2D)** (kèm chú thích các biến đóng góp chính trên nhãn trục, vẽ tâm cụm, tooltip hiển thị giá trị chỉ số gốc; không thêm nút chuyển sang 2 biến gốc) + thẻ thống kê tỷ trọng cụm.<br>4. Bảng giải thích ý nghĩa các chỉ số (tự đổi theo hệ Thị trường hoặc Tài chính đang chọn). | Bắt buộc |
 | F3 | `/backtest` — **Backtest & Chiến lược** | 1. Phần trên — **Kết quả Backtest 10 năm**: Bộ lọc Train (`2016–2023`) / Test (`2024–2025`) / Tất cả; biểu đồ NAV + Drawdown 4 đường (`COMBINED`, `MOMENTUM_ONLY`, `EQUAL_WEIGHT`, `VNINDEX`); bảng hiệu năng (không Sharpe Ratio).<br>2. Phần dưới — **Chi tiết theo `decision_date`**: Dropdown chọn `decision_date`, hiển thị danh sách **Top 30%** kèm **6 chỉ số (`MC1..3`, `FC1..3`)**, **Ranking** và tỷ trọng phân bổ. | Bắt buộc |
 | F4 | `/search` — **Tìm kiếm** | 1. Ô input tìm kiếm mã cổ phiếu (có gợi ý autocomplete).<br>2. Chia đôi 2 cột (50% – 50%):<br>• **Cột trái (Thị trường):** Cụm hiện tại, lịch sử nhãn cụm 120 tháng, bảng 9 đặc trưng động lượng–rủi ro.<br>• **Cột phải (Tài chính B-PIT):** Cụm hiện tại kèm `usable_from_date`, lịch sử nhãn cụm 40 quý, bảng đầy đủ **19 chỉ số tài chính quý** (hiển thị `N/A` nếu `NULL`). | Bắt buộc |
 | F5 | **UX & Trạng thái** | Responsive desktop/mobile, Loading skeleton khi chờ API, thông báo lỗi rõ ràng khi Backend lỗi, giữ nguyên `N/A` cho dữ liệu thiếu. | Bắt buộc |
@@ -253,7 +254,7 @@ Các bản thiết kế giao diện chuẩn cho 4 tab đã được lưu trong t
 
 2. **Tab 2 — Phân cụm:** [Phân cụm.png](../Giao%20di%E1%BB%87n/Ph%C3%A2n%20c%E1%BB%A5m.png)  
    ![Giao diện Tab Phân cụm](../Giao%20di%E1%BB%87n/Ph%C3%A2n%20c%E1%BB%A5m.png)
-   - Thanh điều khiển trên cùng: Segmented Toggle (`Thị trường` | `Tài chính`) và Dropdown chọn `Snapshot` (tự đổi giữa tháng `as_of_date` và quý kèm `usable_from_date`).
+   - Thanh điều khiển trên cùng: Segmented Toggle (`Thị trường` | `Tài chính`) và Dropdown chọn `Snapshot` (tự đổi giữa tháng `as_of_date` và quý `quarter_key`).
    - Hàng trên: Biểu đồ Scatter 2D phân cụm + thẻ tóm tắt tỷ trọng cụm và nhóm `ILLIQUID`.
    - Hàng dưới: Bảng giải thích ý nghĩa các chỉ số (tự động chuyển đổi theo hệ đang chọn).
 

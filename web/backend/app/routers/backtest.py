@@ -24,6 +24,10 @@ router = APIRouter(prefix="/backtest", tags=["Backtest"])
 @router.get("/summary", response_model=BacktestSummaryResponse)
 def get_backtest_summary() -> BacktestSummaryResponse:
     """Tra ve bang hieu nang (khong Sharpe Ratio) va chuoi NAV/Drawdown Train/Test."""
+    cached = cache_get("backtest:summary")
+    if cached is not None:
+        return cached
+
     client = require_supabase_client()
     try:
         metrics_rows = fetch_all_rows(
@@ -46,10 +50,11 @@ def get_backtest_summary() -> BacktestSummaryResponse:
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Loi truy van du lieu backtest: {exc}") from exc
 
-    return BacktestSummaryResponse(
+    result = BacktestSummaryResponse(
         metrics=[PerformanceMetricItem(**r) for r in metrics_rows],
         nav_series=[NavSeriesItem(**r) for r in nav_rows],
     )
+    return cache_set("backtest:summary", result)
 
 
 @router.get("/targets", response_model=BacktestTargetsResponse)
@@ -89,6 +94,11 @@ def get_backtest_targets(
             items=[],
         )
 
+    cache_key = f"backtest:targets:{target_date}:{top_only}"
+    cached_resp = cache_get(cache_key)
+    if cached_resp is not None:
+        return cached_resp
+
     try:
         all_rows = fetch_all_rows(
             client,
@@ -115,7 +125,7 @@ def get_backtest_targets(
     selected_rows = [r for r in all_rows if r.get("is_top_30")]
     display_rows = selected_rows if top_only else all_rows
 
-    return BacktestTargetsResponse(
+    result = BacktestTargetsResponse(
         available_dates=available_dates,
         decision_date=target_date,
         segment=all_rows[0].get("segment") if all_rows else None,
@@ -123,3 +133,4 @@ def get_backtest_targets(
         selected_count=len(selected_rows),
         items=[TargetPortfolioItem(**r) for r in display_rows],
     )
+    return cache_set(cache_key, result)

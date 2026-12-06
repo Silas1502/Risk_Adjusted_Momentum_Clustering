@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   CartesianGrid,
   ResponsiveContainer,
@@ -40,9 +41,11 @@ function isMarketPoint(p: ClusterPoint): p is MarketClusterPoint {
 function CustomTooltip({
   active,
   payload,
+  axisPrefix = "PC",
 }: {
   active?: boolean;
   payload?: Array<{ payload: ScatterDatum }>;
+  axisPrefix?: "LD" | "PC";
 }) {
   if (!active || !payload || payload.length === 0) return null;
   const item = payload[0].payload;
@@ -56,7 +59,8 @@ function CustomTooltip({
         </div>
         <div className="text-slate-600">Số lượng: {c.count} mã</div>
         <div className="font-mono text-slate-500">
-          PC1: {formatDecimal(c.pca_x, 3)} · PC2: {formatDecimal(c.pca_y, 3)}
+          {axisPrefix}1: {formatDecimal(c.pca_x, 3)} · {axisPrefix}2:{" "}
+          {formatDecimal(c.pca_y, 3)}
         </div>
       </div>
     );
@@ -79,7 +83,8 @@ function CustomTooltip({
         </span>
       </div>
       <div className="font-mono text-[11px] text-slate-500">
-        PC1: {formatDecimal(p.pca_x, 2)} · PC2: {formatDecimal(p.pca_y, 2)}
+        {isMarketPoint(p) ? "LD" : "PC"}1: {formatDecimal(p.pca_x, 2)} ·{" "}
+        {isMarketPoint(p) ? "LD" : "PC"}2: {formatDecimal(p.pca_y, 2)}
       </div>
 
       {isMarketPoint(p) ? (
@@ -170,6 +175,10 @@ export function ClusterScatterChart({
   centroids: ClusterCentroid[];
   pcaInfo: PCAInfo | null;
 }) {
+  const [isolatedClusterId, setIsolatedClusterId] = useState<number | null>(
+    null
+  );
+
   // Group points by cluster_id preserving order
   const groupsMap = new Map<
     number,
@@ -203,13 +212,23 @@ export function ClusterScatterChart({
     centroid: c,
   }));
 
-  const pc1Label = pcaInfo?.axis_labels?.PC1 || "PC1 (Thành phần chính 1)";
-  const pc2Label = pcaInfo?.axis_labels?.PC2 || "PC2 (Thành phần chính 2)";
+  const isLda = pcaInfo?.projection_method === "LDA_2D" || system === "market";
+  const axisPrefix: "LD" | "PC" = isLda ? "LD" : "PC";
+  const pc1Label =
+    pcaInfo?.axis_labels?.PC1 ||
+    (isLda ? "LD1 (Trục phân biệt 1)" : "PC1 (Thành phần chính 1)");
+  const pc2Label =
+    pcaInfo?.axis_labels?.PC2 ||
+    (isLda ? "LD2 (Trục phân biệt 2)" : "PC2 (Thành phần chính 2)");
   const varTotal =
     pcaInfo?.total_explained_variance != null
-      ? ` · Tổng phương sai giải thích: ${(
-          pcaInfo.total_explained_variance * 100
-        ).toFixed(1)}%`
+      ? isLda
+        ? ` · Tỷ lệ phân tách 3 cụm: ${(
+            pcaInfo.total_explained_variance * 100
+          ).toFixed(1)}%`
+        : ` · Tổng phương sai giải thích: ${(
+            pcaInfo.total_explained_variance * 100
+          ).toFixed(1)}%`
       : "";
 
   return (
@@ -217,28 +236,59 @@ export function ClusterScatterChart({
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Phân cụm tại kỳ snapshot (PCA 2D: PC1 – PC2)
+            Phân cụm tại kỳ snapshot (
+            {isLda ? "LDA 2D: LD1 – LD2" : "PCA 2D: PC1 – PC2"})
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {system === "market"
-              ? "Chiếu cố định 9 đặc trưng Động lượng – Rủi ro chuẩn hóa T1"
+              ? "Chiếu tách cụm cố định 9 đặc trưng Động lượng – Rủi ro chuẩn hóa T1"
               : "Chiếu cố định 9 đặc trưng Tài chính B-PIT chuẩn hóa T1"}
             {varTotal}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          {groups.map((g) => (
-            <div key={g.clusterId} className="flex items-center gap-1.5">
-              <span
-                className="w-2.5 h-2.5 rounded-full inline-block"
-                style={{ backgroundColor: g.color }}
-              />
-              <span className="text-slate-700 font-medium">{g.label}</span>
-            </div>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {groups.map((g) => {
+            const isSelected = isolatedClusterId === g.clusterId;
+            const isDimmed =
+              isolatedClusterId !== null && isolatedClusterId !== g.clusterId;
+            return (
+              <button
+                key={g.clusterId}
+                type="button"
+                onClick={() =>
+                  setIsolatedClusterId((prev) =>
+                    prev === g.clusterId ? null : g.clusterId
+                  )
+                }
+                title="Bấm để cô lập / hiện lại cụm này"
+                className={`flex items-center gap-1.5 px-2 py-1 rounded-full border transition-all cursor-pointer ${
+                  isSelected
+                    ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                    : isDimmed
+                    ? "bg-slate-50 text-slate-400 border-slate-200 opacity-60 hover:opacity-100"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-slate-400"
+                }`}
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
+                  style={{ backgroundColor: g.color }}
+                />
+                <span className="font-medium">{g.label}</span>
+              </button>
+            );
+          })}
+          {isolatedClusterId !== null && (
+            <button
+              type="button"
+              onClick={() => setIsolatedClusterId(null)}
+              className="px-2 py-1 rounded-full border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium cursor-pointer"
+            >
+              Hiện tất cả
+            </button>
+          )}
           {centroidData.length > 0 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 pl-1">
               <span className="w-3 h-3 rounded-full bg-white border-2 border-slate-900 inline-block" />
               <span className="text-slate-700 font-medium">
                 Tâm cụm (centroid)
@@ -253,14 +303,14 @@ export function ClusterScatterChart({
           Không có điểm dữ liệu hợp lệ tại snapshot này.
         </div>
       ) : (
-        <div className="h-[360px] w-full">
+        <div className="h-[430px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart margin={{ top: 12, right: 16, bottom: 28, left: 12 }}>
+            <ScatterChart margin={{ top: 18, right: 16, bottom: 28, left: 20 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
               <XAxis
                 type="number"
                 dataKey="pca_x"
-                name="PC1"
+                name={axisPrefix + "1"}
                 tick={{ fontSize: 11, fill: "#475569" }}
                 stroke="#94a3b8"
                 label={{
@@ -273,7 +323,7 @@ export function ClusterScatterChart({
               <YAxis
                 type="number"
                 dataKey="pca_y"
-                name="PC2"
+                name={axisPrefix + "2"}
                 tick={{ fontSize: 11, fill: "#475569" }}
                 stroke="#94a3b8"
                 label={{
@@ -282,32 +332,51 @@ export function ClusterScatterChart({
                   position: "insideLeft",
                   offset: 4,
                   style: {
-                    fontSize: 11,
+                    fontSize: 10,
                     fill: "#334155",
                     fontWeight: 500,
                     textAnchor: "middle",
                   },
                 }}
               />
-              <ZAxis range={[22, 22]} />
+              <ZAxis range={[14, 14]} />
               <Tooltip
                 cursor={{ strokeDasharray: "3 3" }}
-                content={<CustomTooltip />}
+                content={<CustomTooltip axisPrefix={axisPrefix} />}
               />
-              {groups.map((g) => (
-                <Scatter
-                  key={g.clusterId}
-                  name={g.label}
-                  data={g.data}
-                  fill={g.color}
-                  fillOpacity={0.72}
-                  isAnimationActive={false}
-                />
-              ))}
+              {[...groups]
+                .sort((a, b) => {
+                  const aSel = a.clusterId === isolatedClusterId ? 1 : 0;
+                  const bSel = b.clusterId === isolatedClusterId ? 1 : 0;
+                  return aSel - bSel;
+                })
+                .map((g) => {
+                  const isDimmed =
+                    isolatedClusterId !== null &&
+                    isolatedClusterId !== g.clusterId;
+                  const opacity =
+                    isolatedClusterId === null ? 0.58 : isDimmed ? 0.08 : 0.88;
+                  return (
+                    <Scatter
+                      key={g.clusterId}
+                      name={g.label}
+                      data={g.data}
+                      fill={g.color}
+                      fillOpacity={opacity}
+                      isAnimationActive={false}
+                    />
+                  );
+                })}
               {centroidData.length > 0 && (
                 <Scatter
                   name="Tâm cụm"
-                  data={centroidData}
+                  data={
+                    isolatedClusterId === null
+                      ? centroidData
+                      : centroidData.filter(
+                          (c) => c.centroid?.cluster_id === isolatedClusterId
+                        )
+                  }
                   fill="#ffffff"
                   stroke="#0f172a"
                   strokeWidth={2.5}

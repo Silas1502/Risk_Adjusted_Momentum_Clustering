@@ -29,6 +29,7 @@ from dotenv import load_dotenv
 import numpy as np
 import pandas as pd
 from sklearn.decomposition import PCA
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -230,6 +231,7 @@ def compute_pca_2d(
         return f"{pc_name} ({pct:.1f}%): {top_str}"
 
     metadata = {
+        "projection_method": "PCA_2D",
         "fit_scope": "TRAIN_VALID_POOLED",
         "n_fit_rows": n_fit,
         "n_projected_rows": n_valid,
@@ -245,14 +247,86 @@ def compute_pca_2d(
     return pca_x, pca_y, metadata
 
 
+def compute_lda_2d(
+    df: pd.DataFrame,
+    t1_cols: list[str],
+    label_col: str,
+    valid_mask: pd.Series,
+    train_mask: pd.Series,
+) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
+    """Fit LDA(n_components=2) on valid TRAIN rows and transform all valid rows."""
+    fit_mask = valid_mask & train_mask
+    n_fit = int(fit_mask.sum())
+    n_valid = int(valid_mask.sum())
+    if n_fit < 3:
+        raise ValueError(f"Insufficient valid TRAIN rows for LDA: {n_fit}")
+
+    X_fit = df.loc[fit_mask, t1_cols].to_numpy(dtype=float)
+    y_fit = df.loc[fit_mask, label_col].to_numpy(dtype=int)
+
+    lda = LinearDiscriminantAnalysis(n_components=2)
+    lda.fit(X_fit, y_fit)
+    coords = lda.transform(df.loc[valid_mask, t1_cols].to_numpy(dtype=float))
+    scalings = lda.scalings_[:, :2].copy()
+
+    # Keep Leading cluster in upper-right quadrant (+LD1, +LD2) for intuitive reading
+    if "cluster_name" in df.columns:
+        valid_names = df.loc[valid_mask, "cluster_name"].astype(str)
+        lead_in_valid = valid_names.str.contains("Leading", case=False, na=False).to_numpy()
+        if lead_in_valid.any():
+            for ax in (0, 1):
+                if float(coords[lead_in_valid, ax].mean()) < 0:
+                    coords[:, ax] *= -1.0
+                    scalings[:, ax] *= -1.0
+
+    lda_x = np.full(len(df), np.nan, dtype=float)
+    lda_y = np.full(len(df), np.nan, dtype=float)
+    valid_idx = np.flatnonzero(valid_mask.to_numpy(dtype=bool))
+    lda_x[valid_idx] = coords[:, 0]
+    lda_y[valid_idx] = coords[:, 1]
+
+    base_names = [c.removesuffix("_t1") for c in t1_cols]
+    loadings = {
+        "PC1": {name: round(float(w), 6) for name, w in zip(base_names, scalings[:, 0])},
+        "PC2": {name: round(float(w), 6) for name, w in zip(base_names, scalings[:, 1])},
+    }
+    var_ratio = [round(float(v), 6) for v in lda.explained_variance_ratio_]
+
+    def _axis_label(ld_name: str, ax_idx: int) -> str:
+        pairs = sorted(
+            zip(base_names, scalings[:, ax_idx]),
+            key=lambda x: abs(x[1]),
+            reverse=True,
+        )[:3]
+        top_str = ", ".join(f"{name} ({w:+.2f})" for name, w in pairs)
+        pct = lda.explained_variance_ratio_[ax_idx] * 100.0
+        return f"{ld_name} ({pct:.1f}%): {top_str}"
+
+    metadata = {
+        "projection_method": "LDA_2D",
+        "fit_scope": "TRAIN_VALID_POOLED",
+        "n_fit_rows": n_fit,
+        "n_projected_rows": n_valid,
+        "features": base_names,
+        "explained_variance_ratio": var_ratio,
+        "total_explained_variance": round(float(sum(lda.explained_variance_ratio_)), 6),
+        "loadings": loadings,
+        "axis_labels": {
+            "PC1": _axis_label("LD1", 0),
+            "PC2": _axis_label("LD2", 1),
+        },
+    }
+    return lda_x, lda_y, metadata
+
+
 def prepare_market_rows(
     df_mkt: pd.DataFrame,
     exchange_map: dict[str, str],
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Prepare market_snapshots rows and PCA metadata."""
+    """Prepare market_snapshots rows and LDA 2D projection metadata."""
     valid_mask = (df_mkt["liquidity_status"] == "LIQUID") & df_mkt[MARKET_T1_COLS].notna().all(axis=1)
     train_mask = df_mkt["split"] == "TRAIN"
-    pca_x, pca_y, pca_meta = compute_pca_2d(df_mkt, MARKET_T1_COLS, valid_mask, train_mask)
+    pca_x, pca_y, lda_meta = compute_lda_2d(df_mkt, MARKET_T1_COLS, "cluster", valid_mask, train_mask)
 
     rows: list[dict[str, Any]] = []
     tickers = df_mkt["ticker"].tolist()
@@ -283,7 +357,7 @@ def prepare_market_rows(
             row[col] = _clean_float(raw_arrays[col][i])
         rows.append(row)
 
-    return rows, pca_meta
+    return rows, lda_meta
 
 
 def prepare_financial_rows(

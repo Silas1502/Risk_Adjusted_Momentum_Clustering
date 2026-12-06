@@ -29,7 +29,6 @@ class OverviewResponse(BaseModel):
 # ---------------------------------------------------------------------------
 class FinancialQuarterItem(BaseModel):
     quarter_key: str
-    usable_from_date: str | None = None
 
 
 class ClusteringDatesResponse(BaseModel):
@@ -41,6 +40,7 @@ class ClusteringDatesResponse(BaseModel):
 # Clustering Shared Metadata (PCA, Centroids, Stats)
 # ---------------------------------------------------------------------------
 class PCAInfo(BaseModel):
+    projection_method: str | None = None
     axis_labels: dict[str, str]
     explained_variance_ratio: list[float]
     loadings: dict[str, dict[str, float]]
@@ -156,7 +156,6 @@ class UnclusteredFinancialItem(BaseModel):
 class FinancialClusteringResponse(BaseModel):
     system: Literal["financial"] = "financial"
     quarter_key: str
-    usable_from_date: str | None = None
     split: str | None = None
     total: int
     clustered_count: int
