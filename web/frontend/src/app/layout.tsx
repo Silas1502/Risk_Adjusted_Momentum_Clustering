@@ -3,7 +3,10 @@ import "./globals.css";
 import { Sidebar } from "@/components/layout/Sidebar";
 
 export const metadata: Metadata = {
-  title: "DStock M1–M2–M3 (2016–2025)",
+  title: {
+    default: "DELTA — Phân cụm & Chiến lược TTCK VN",
+    template: "%s | Delta",
+  },
   description:
     "Hệ thống phân cụm động lượng điều chỉnh rủi ro & kiểm chứng chiến lược TTCK Việt Nam",
 };

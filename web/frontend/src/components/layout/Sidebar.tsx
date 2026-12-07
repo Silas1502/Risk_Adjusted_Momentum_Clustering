@@ -37,7 +37,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             </div>
             <div>
               <div className="font-bold text-lg text-slate-900 leading-tight">
-                DStock
+                DELTA
               </div>
               <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
                 Phân cụm &amp; Chiến lược TTCK VN
@@ -73,8 +73,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <div className="p-4 border-t border-slate-200 text-xs text-slate-500 space-y-2">
-        <div className="inline-block px-2 py-1 rounded bg-slate-100 text-slate-700 font-mono text-[11px] break-all">
-          Run: M3_10Y_CANONICAL_2016_2025
+        <div
+          title="Run ID: M3_10Y_CANONICAL_2016_2025"
+          className="inline-block px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-medium text-[11px]"
+        >
+          Kỳ dữ liệu: 2016 – 2025
         </div>
         <p className="italic leading-relaxed text-[11px] text-slate-500">
           Dữ liệu nghiên cứu định lượng — Không phải khuyến nghị mua/bán.
@@ -97,7 +100,7 @@ export function Sidebar() {
           </div>
           <div>
             <div className="font-bold text-base text-slate-900 leading-tight">
-              DStock
+              DELTA
             </div>
             <div className="text-[11px] text-slate-500 leading-tight">
               Phân cụm &amp; Chiến lược TTCK VN

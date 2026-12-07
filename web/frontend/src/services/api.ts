@@ -25,29 +25,70 @@ export class ApiError extends Error {
   }
 }
 
+const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000;
+const responseCache = new Map<string, { expiresAt: number; data: unknown }>();
+const inFlightRequests = new Map<string, Promise<unknown>>();
+
 export async function fetchApi<T>(
   path: string,
   signal?: AbortSignal
 ): Promise<T> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    cache: "no-store",
-    signal,
-  });
-
-  if (!res.ok) {
-    let detail = `Lỗi API (${res.status})`;
-    try {
-      const body = (await res.json()) as { detail?: string };
-      if (body?.detail) {
-        detail = body.detail;
-      }
-    } catch {
-      // ignore non-json error body
-    }
-    throw new ApiError(res.status, path, detail);
+  const cached = responseCache.get(path);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data as T;
   }
 
-  return res.json() as Promise<T>;
+  let pending = inFlightRequests.get(path);
+  if (!pending) {
+    pending = (async () => {
+      const res = await fetch(`${API_BASE_URL}${path}`, {
+        cache: "no-store",
+      });
+
+      if (!res.ok) {
+        let detail = `Lỗi API (${res.status})`;
+        try {
+          const body = (await res.json()) as { detail?: string };
+          if (body?.detail) {
+            detail = body.detail;
+          }
+        } catch {
+          // ignore non-json error body
+        }
+        throw new ApiError(res.status, path, detail);
+      }
+
+      const data = await res.json();
+      responseCache.set(path, {
+        expiresAt: Date.now() + CLIENT_CACHE_TTL_MS,
+        data,
+      });
+      return data;
+    })().finally(() => {
+      inFlightRequests.delete(path);
+    });
+
+    inFlightRequests.set(path, pending);
+  }
+
+  if (!signal) {
+    return pending as Promise<T>;
+  }
+
+  if (signal.aborted) {
+    throw new DOMException("The operation was aborted.", "AbortError");
+  }
+
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      reject(new DOMException("The operation was aborted.", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    pending!
+      .then((data) => resolve(data as T))
+      .catch(reject)
+      .finally(() => signal.removeEventListener("abort", onAbort));
+  });
 }
 
 export const api = {

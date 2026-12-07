@@ -1,5 +1,7 @@
 """Router cho Tab Tim kiem ma co phieu."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.database import (
@@ -51,6 +53,11 @@ def search_stocks(
     if not keyword:
         raise HTTPException(status_code=400, detail="Tu khoa tim kiem khong duoc rong.")
 
+    cache_key = f"stocks:search:{keyword}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     client = require_supabase_client()
     try:
         latest_date = _get_latest_market_date(client)
@@ -76,7 +83,7 @@ def search_stocks(
         if len(seen) >= 15:
             break
 
-    return StockSearchResponse(items=list(seen.values()))
+    return cache_set(cache_key, StockSearchResponse(items=list(seen.values())))
 
 
 @router.get("/{ticker}", response_model=StockDetailResponse)
@@ -86,32 +93,42 @@ def get_stock_detail(ticker: str) -> StockDetailResponse:
     if not symbol or len(symbol) > 15:
         raise HTTPException(status_code=400, detail="Ma co phieu khong hop le.")
 
+    cache_key = f"stocks:detail:{symbol}"
+    cached = cache_get(cache_key)
+    if cached is not None:
+        return cached
+
     client = require_supabase_client()
     try:
-        mkt_rows = fetch_all_rows(
-            client,
-            "market_snapshots",
-            select=(
-                "ticker, exchange, as_of_date, split, cluster_id, cluster_label, "
-                "is_liquid, pca_x, pca_y, mom_21, mom_63, mom_126, mom_252, "
-                "vol_63, downside_vol_63, mdd_126, beta_126, liquidity_21"
-            ),
-            filters=[("eq", "ticker", symbol)],
-            order_by=("as_of_date", True),
-        )
-        fin_rows = fetch_all_rows(
-            client,
-            "financial_snapshots",
-            select=(
-                "ticker, exchange, quarter_key, year, quarter, usable_from_date, split, "
-                "cluster_id, cluster_label, pca_x, pca_y, shares, bvps, market_cap, "
-                "eps_ttm, pe_ttm, pb, roe_ttm, roa_ttm, gross_margin, net_margin, "
-                "revenue_growth, profit_growth, debt_to_equity, current_ratio, "
-                "asset_turnover, cfo_to_ni, f_score, m_score, z_score_dp"
-            ),
-            filters=[("eq", "ticker", symbol)],
-            order_by=("quarter_key", True),
-        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fut_mkt = pool.submit(
+                fetch_all_rows,
+                client,
+                "market_snapshots",
+                select=(
+                    "ticker, exchange, as_of_date, split, cluster_id, cluster_label, "
+                    "is_liquid, pca_x, pca_y, mom_21, mom_63, mom_126, mom_252, "
+                    "vol_63, downside_vol_63, mdd_126, beta_126, liquidity_21"
+                ),
+                filters=[("eq", "ticker", symbol)],
+                order_by=("as_of_date", True),
+            )
+            fut_fin = pool.submit(
+                fetch_all_rows,
+                client,
+                "financial_snapshots",
+                select=(
+                    "ticker, exchange, quarter_key, year, quarter, usable_from_date, split, "
+                    "cluster_id, cluster_label, pca_x, pca_y, shares, bvps, market_cap, "
+                    "eps_ttm, pe_ttm, pb, roe_ttm, roa_ttm, gross_margin, net_margin, "
+                    "revenue_growth, profit_growth, debt_to_equity, current_ratio, "
+                    "asset_turnover, cfo_to_ni, f_score, m_score, z_score_dp"
+                ),
+                filters=[("eq", "ticker", symbol)],
+                order_by=("quarter_key", True),
+            )
+            mkt_rows = fut_mkt.result()
+            fin_rows = fut_fin.result()
     except HTTPException:
         raise
     except Exception as exc:
@@ -131,7 +148,7 @@ def get_stock_detail(ticker: str) -> StockDetailResponse:
                 exchange = r["exchange"]
                 break
 
-    return StockDetailResponse(
+    result = StockDetailResponse(
         ticker=symbol,
         exchange=exchange,
         market_periods=len(mkt_rows),
@@ -139,3 +156,4 @@ def get_stock_detail(ticker: str) -> StockDetailResponse:
         market_history=[MarketHistoryItem(**r) for r in mkt_rows],
         financial_history=[FinancialHistoryItem(**r) for r in fin_rows],
     )
+    return cache_set(cache_key, result)

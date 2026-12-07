@@ -5,6 +5,7 @@ import threading
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.config import get_settings
 from app.database import get_run_manifest, get_supabase_client
@@ -26,6 +27,8 @@ def _warm_cache_background() -> None:
             clustering.get_market_clustering(dates.market_dates[0])
         if dates.financial_quarters:
             clustering.get_financial_clustering(dates.financial_quarters[0].quarter_key)
+        backtest.get_backtest_summary()
+        backtest.get_backtest_targets(decision_date=None, top_only=True)
     except Exception:
         pass
 
@@ -43,17 +46,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_origin_regex=settings.cors_origin_regex or None,
     allow_credentials=True,
-    allow_methods=["GET"],
+    allow_methods=["GET", "HEAD"],
     allow_headers=["*"],
 )
 
 
-@app.get("/health", response_model=HealthResponse, tags=["Health"])
+@app.api_route("/health", methods=["GET", "HEAD"], response_model=HealthResponse, tags=["Health"])
 def health_check() -> HealthResponse:
     """Kiem tra trang thai API va ket noi Supabase."""
     client = get_supabase_client()

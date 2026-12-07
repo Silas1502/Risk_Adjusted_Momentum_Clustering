@@ -1,0 +1,25 @@
+name: Keep-Alive Render & Supabase
+
+on:
+  schedule:
+    # Chay moi 12 gio de dam bao Supabase khong bi Paused (nguong 7 ngay).
+    # De chong Render Free ngu dong (nguong 15 phut), nen ket hop UptimeRobot/cron-job.org ping moi 10-14 phut.
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render /health endpoint
+        env:
+          HEALTH_URL: ${{ vars.RENDER_HEALTH_URL }}
+        run: |
+          if [ -z "$HEALTH_URL" ]; then
+            echo "Chua cau hinh bien RENDER_HEALTH_URL trong GitHub Actions Variables. Bo qua."
+            exit 0
+          fi
+          echo "Pinging $HEALTH_URL ..."
+          curl -fsSL --max-time 60 --retry 2 "$HEALTH_URL"
+          echo ""
+          echo "Keep-alive thanh cong."

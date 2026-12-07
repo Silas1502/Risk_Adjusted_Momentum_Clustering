@@ -1,6 +1,8 @@
 """Router cho Tab Backtest & Chien luoc (M3)."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+import threading
 from fastapi import APIRouter, HTTPException, Query
 
 from app.database import (
@@ -19,6 +21,37 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/backtest", tags=["Backtest"])
+_SUMMARY_LOCK = threading.Lock()
+_DATES_LOCK = threading.Lock()
+
+
+def _get_available_target_dates(client) -> list[str]:
+    """Lay danh sach decision_date giam dan (uu tien 1 query qua rank=1, fallback keyset)."""
+    cached = cache_get("backtest:target_dates")
+    if cached is not None:
+        return cached
+
+    with _DATES_LOCK:
+        cached = cache_get("backtest:target_dates")
+        if cached is not None:
+            return cached
+
+        resp = (
+            client.table("m3_target_portfolios")
+            .select("decision_date")
+            .eq("rank", 1)
+            .order("decision_date", desc=True)
+            .limit(500)
+            .execute()
+        )
+        rows = resp.data or []
+        if not rows:
+            rows = fetch_distinct_desc(client, "m3_target_portfolios", "decision_date")
+
+        dates = list(dict.fromkeys(str(r["decision_date"]) for r in rows if r.get("decision_date")))
+        if dates:
+            cache_set("backtest:target_dates", dates)
+        return dates
 
 
 @router.get("/summary", response_model=BacktestSummaryResponse)
@@ -28,33 +61,43 @@ def get_backtest_summary() -> BacktestSummaryResponse:
     if cached is not None:
         return cached
 
-    client = require_supabase_client()
-    try:
-        metrics_rows = fetch_all_rows(
-            client,
-            "m3_performance_metrics",
-            select=(
-                "segment, strategy, n_periods, total_return_pct, cagr_pct, "
-                "volatility_pct, max_drawdown_pct, calmar_ratio, positive_month_pct, avg_num_stocks"
-            ),
-            order_by=("id", False),
-        )
-        nav_rows = fetch_all_rows(
-            client,
-            "m3_nav_series",
-            select="segment, date, strategy, nav, drawdown_pct",
-            order_by=("date", False),
-        )
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Loi truy van du lieu backtest: {exc}") from exc
+    with _SUMMARY_LOCK:
+        cached = cache_get("backtest:summary")
+        if cached is not None:
+            return cached
 
-    result = BacktestSummaryResponse(
-        metrics=[PerformanceMetricItem(**r) for r in metrics_rows],
-        nav_series=[NavSeriesItem(**r) for r in nav_rows],
-    )
-    return cache_set("backtest:summary", result)
+        client = require_supabase_client()
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                fut_metrics = pool.submit(
+                    fetch_all_rows,
+                    client,
+                    "m3_performance_metrics",
+                    select=(
+                        "segment, strategy, n_periods, total_return_pct, cagr_pct, "
+                        "volatility_pct, max_drawdown_pct, calmar_ratio, positive_month_pct, avg_num_stocks"
+                    ),
+                    order_by=("id", False),
+                )
+                fut_nav = pool.submit(
+                    fetch_all_rows,
+                    client,
+                    "m3_nav_series",
+                    select="segment, date, strategy, nav, drawdown_pct",
+                    order_by=("date", False),
+                )
+                metrics_rows = fut_metrics.result()
+                nav_rows = fut_nav.result()
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Loi truy van du lieu backtest: {exc}") from exc
+
+        result = BacktestSummaryResponse(
+            metrics=[PerformanceMetricItem(**r) for r in metrics_rows],
+            nav_series=[NavSeriesItem(**r) for r in nav_rows],
+        )
+        return cache_set("backtest:summary", result)
 
 
 @router.get("/targets", response_model=BacktestTargetsResponse)
@@ -71,17 +114,12 @@ def get_backtest_targets(
 
     client = require_supabase_client()
 
-    available_dates = cache_get("backtest:target_dates")
-    if available_dates is None:
-        try:
-            date_rows = fetch_distinct_desc(client, "m3_target_portfolios", "decision_date")
-        except HTTPException:
-            raise
-        except Exception as exc:
-            raise HTTPException(status_code=502, detail=f"Loi truy van danh sach decision_date: {exc}") from exc
-        available_dates = [str(r["decision_date"]) for r in date_rows if r.get("decision_date")]
-        if available_dates:
-            cache_set("backtest:target_dates", available_dates)
+    try:
+        available_dates = _get_available_target_dates(client)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Loi truy van danh sach decision_date: {exc}") from exc
 
     target_date = decision_date or (available_dates[0] if available_dates else None)
     if target_date is None:
