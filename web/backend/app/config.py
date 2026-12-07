@@ -10,7 +10,7 @@ _ROOT_ENV = Path(__file__).resolve().parents[3] / ".env"
 class Settings(BaseSettings):
     """Doc bien moi truong tu .env hoac he thong."""
 
-    app_name: str = "DStock M1-M2-M3 Read-Only API"
+    app_name: str = "DELTA M1-M2-M3 Read-Only API"
     run_version: str = "M3_10Y_CANONICAL_2016_2025"
     supabase_url: str = ""
     supabase_anon_key: str = ""

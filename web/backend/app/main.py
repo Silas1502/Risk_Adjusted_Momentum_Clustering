@@ -1,4 +1,4 @@
-"""DStock M3-B FastAPI Read-Only Backend."""
+"""DELTA M3-B FastAPI Read-Only Backend."""
 
 from contextlib import asynccontextmanager
 import threading
@@ -42,7 +42,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
-    description="Read-only serving API cho he thong DStock M1-M2-M3 (2016-2025).",
+    description="Read-only serving API cho he thong DELTA (2016-2025).",
     lifespan=lifespan,
 )
 
