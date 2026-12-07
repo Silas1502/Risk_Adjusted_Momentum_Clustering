@@ -280,7 +280,7 @@ Các bản thiết kế giao diện chuẩn cho 4 tab đã được lưu trong t
 | P2 | **Render (Backend)** | Deploy thư mục `web/backend` (Python FastAPI). Khai báo `SUPABASE_URL`, `SUPABASE_KEY`, `CORS_ORIGINS`. Không đưa thư mục `data/` 2 GB lên build Docker/Render. | Bắt buộc |
 | P3 | **Vercel (Frontend)** | Deploy thư mục `web/frontend` (Next.js). Khai báo `NEXT_PUBLIC_API_URL` trỏ tới URL Render. | Bắt buộc |
 | P4 | **Kiểm tra End-to-End** | Verify `GET /health` trên Render, verify 4 tab trên Vercel URL đọc đúng số liệu từ Supabase, kiểm tra `node --check` / `next build`. | Bắt buộc |
-| P5 | **Keep-Alive (Chống ngủ & Chống pause)** | 1. Dùng **UptimeRobot** hoặc **cron-job.org** ping `GET https://<render-url>/health` mỗi **10–14 phút** (trong khung giờ sử dụng hoặc 24/7 nếu Render chỉ chạy 1 service dưới 750 giờ/tháng) để chống Render Free ngủ đông sau 15 phút.<br>2. Endpoint `GET /health` đã thực hiện truy vấn `SELECT` nhẹ vào `run_manifests`, giúp Supabase luôn có hoạt động đọc và tránh bị `Paused` sau 7 ngày.<br>3. *(Dự phòng)* Thêm `.github/workflows/keep_alive.yml` chạy định kỳ mỗi 3 ngày gọi `GET /health`. | Khuyến nghị |
+| P5 | **Keep-Alive (Chống ngủ & Chống pause)** | 1. Dùng **UptimeRobot** hoặc **cron-job.org** ping `GET` hoặc `HEAD https://<render-url>/health` mỗi **5–14 phút** để chống Render Free ngủ đông sau 15 phút (không dùng GitHub Actions).<br>2. Endpoint `GET / HEAD /health` trong `web/backend/app/main.py` đã thực hiện truy vấn `SELECT` nhẹ vào `run_manifests`, giúp Supabase luôn có hoạt động đọc và tránh bị `Paused` sau 7 ngày. | Khuyến nghị |
 
 ---
 
@@ -290,5 +290,5 @@ Các bản thiết kế giao diện chuẩn cho 4 tab đã được lưu trong t
 - [ ] Số liệu Backtest trên web khớp 100% với `data/experiments/m3/canonical_run_2016_2025/m3_performance_metrics_train_test.csv` và không xuất hiện Sharpe Ratio.
 - [ ] Tab Tìm kiếm hiển thị tách biệt Thị trường (theo tháng) và Tài chính B-PIT (theo quý + `usable_from_date`) với đầy đủ 19 chỉ số tài chính, không biến `NULL` thành `0`.
 - [ ] Backend FastAPI trên Render mở được `/docs` và `/health` trả về `ok` (kèm `supabase_connected: true`).
-- [ ] Đã cấu hình lịch ping `/health` (UptimeRobot / cron-job.org hoặc GitHub Actions) để chống Render sleep và Supabase pause.
+- [ ] Đã cấu hình lịch ping `/health` (UptimeRobot / cron-job.org) để chống Render sleep và Supabase pause.
 - [ ] Frontend Next.js trên Vercel hiển thị tốt trên cả desktop và mobile.
