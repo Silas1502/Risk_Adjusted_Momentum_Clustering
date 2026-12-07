@@ -292,3 +292,32 @@ Các bản thiết kế giao diện chuẩn cho 4 tab đã được lưu trong t
 - [ ] Backend FastAPI trên Render mở được `/docs` và `/health` trả về `ok` (kèm `supabase_connected: true`).
 - [ ] Đã cấu hình lịch ping `/health` (UptimeRobot / cron-job.org) để chống Render sleep và Supabase pause.
 - [ ] Frontend Next.js trên Vercel hiển thị tốt trên cả desktop và mobile.
+
+---
+
+## 9. Tự động hóa Pipeline M1 → M2 → M3 → Web & Thông báo Email
+
+### 9.1. Kiến trúc Script Tự động hóa
+
+| Thành phần | Tệp thực thi | Vai trò |
+|---|---|---|
+| **M2 Thị trường** | `scripts/run_m2_market.py` | Tách từ notebook M2 Thị trường (`K-Means k=3`), hỗ trợ `--skip-benchmark`. |
+| **M2 Tài chính B-PIT** | `scripts/run_m2_financial.py` | Tách từ notebook M2 Tài chính (`K-Means k=2`), tự động bao phủ các quý mới từ 2026+. |
+| **M3 Backtest** | `scripts/run_m3_backtest.py` | Tách từ notebook M3 Backtest, tự trích xuất `monthly_prices` nếu có tháng mới và xuất artifact cho `seed_data.py`. |
+| **Orchestrator tổng** | `scripts/run_full_pipeline.py` | Entry point duy nhất hỗ trợ `--mode full \| monthly \| financial \| m2-m3-only`, có **Data Quality Gate** fail-closed trước khi gọi `web/database/seed_data.py`. |
+| **Wrapper Windows** | `scripts/run_auto_update.ps1` | Chọn môi trường Python phù hợp (`pyarrow`, `sklearn`, `pandas`), chạy `run_full_pipeline.py` và lưu log vào `logs/`. |
+
+### 9.2. Lịch chạy tự động (Windows Task Scheduler)
+
+| Tên Task | Lịch chạy | Chế độ | Mục đích |
+|---|---|---|---|
+| `DELTA_Monthly_Pipeline` | **07:00 ngày 01 hàng tháng** | `--mode monthly` | Cập nhật giá M1 Thị trường → M2 Thị trường → M3 Backtest → Data Gate → Seed Supabase. |
+| `DELTA_Weekly_Financial` | **20:00 Chủ nhật hàng tuần** | `--mode financial` | Cập nhật BCTC & ngày CBTT 3 Sở (`usable_from_date`) → M2 Tài chính → M3 Backtest → Data Gate → Seed Supabase. |
+
+*(Cả 2 Task đều bật `StartWhenAvailable` để tự chạy bù ngay khi mở máy nếu đúng giờ hẹn máy đang tắt.)*
+
+### 9.3. Thông báo qua Email (Gmail SMTP)
+
+- `scripts/run_full_pipeline.py` tự động đọc `NOTIFY_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_APP_PASSWORD` từ `.env` (mẫu tại `.env.example`).
+- Sau mỗi lần chạy (thành công hoặc lỗi), hệ thống tự động gửi email báo cáo tới `minhkhoivo1502@gmail.com` (kèm thời gian chạy, kết quả Data Gate hoặc chi tiết lỗi).
+- Lệnh kiểm tra nhanh: `python scripts/run_full_pipeline.py --test-email`.
