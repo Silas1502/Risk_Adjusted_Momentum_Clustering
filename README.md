@@ -88,10 +88,10 @@ Số liệu trích xuất từ `data/experiments/m3/canonical_run_2016_2025/m3_p
 
 | Thành phần | Liên kết |
 |---|---|
-| **Ứng dụng Web (Vercel)** | `https://<your-vercel-app>.vercel.app` *(cập nhật URL deploy của bạn)* |
-| **Backend API (Render)** | `https://<your-render-service>.onrender.com` |
-| **Swagger API Docs** | `https://<your-render-service>.onrender.com/docs` |
-| **Health Check** | `https://<your-render-service>.onrender.com/health` |
+| **Ứng dụng Web (Vercel)** | https://risk-adjusted-momentum-clustering.vercel.app |
+| **Backend API (Render)** | https://risk-adjusted-momentum-clustering.onrender.com |
+| **Swagger API Docs** | https://risk-adjusted-momentum-clustering.onrender.com/docs |
+| **Health Check** | https://risk-adjusted-momentum-clustering.onrender.com/health |
 
 > **Cơ chế chống ngủ (Render) & chống pause (Supabase):** Backend hỗ trợ cả `GET` và `HEAD /health` ([main.py](web/backend/app/main.py)), mỗi lần gọi sẽ thực hiện một truy vấn `SELECT` nhẹ vào bảng `run_manifests` trên Supabase. Chỉ cần cấu hình **UptimeRobot** hoặc **cron-job.org** ping `/health` mỗi **5–14 phút** để giữ Render Free không ngủ đông sau 15 phút và đồng thời giữ Supabase không bị `Paused` sau 7 ngày.
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from datetime import date, timedelta
 import json
 import logging
 import time
@@ -21,7 +22,7 @@ COMBINED_FILE = ROOT / "data/crawl/market/dstock_market_prices_2015_2025.parquet
 
 API_URL = "https://api-finfo.vndirect.com.vn/v4/stock_prices"
 DEFAULT_START = "2015-01-01"
-DEFAULT_END = "2025-12-31"
+DEFAULT_END = date.today().isoformat()
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("dstock_market")
@@ -104,24 +105,42 @@ def fetch_symbol_prices(
     return None
 
 
-def process_symbol(symbol: str, force: bool = False) -> Dict[str, Any]:
-    """Process single symbol download and cache to parquet."""
+def process_symbol(symbol: str, force: bool = False, end_date: str = DEFAULT_END) -> Dict[str, Any]:
+    """Process single symbol download (with incremental update) and cache to parquet."""
     out_file = RAW_DIR / f"{symbol}.parquet"
+    df_existing: Optional[pd.DataFrame] = None
+    fetch_start = DEFAULT_START
+
     if not force and out_file.exists() and out_file.stat().st_size > 1000:
         try:
-            df = pd.read_parquet(out_file)
-            return {"symbol": symbol, "status": "CACHED", "rows": len(df)}
+            df_existing = pd.read_parquet(out_file)
+            if not df_existing.empty and "trade_date" in df_existing.columns:
+                max_date = str(df_existing["trade_date"].max())[:10]
+                if max_date >= end_date:
+                    return {"symbol": symbol, "status": "CACHED", "rows": len(df_existing)}
+                fetch_start = (date.fromisoformat(max_date) + timedelta(days=1)).isoformat()
         except Exception:
-            pass  # corrupt cache, re-fetch
-            
-    df = fetch_symbol_prices(symbol)
-    if df is None:
+            df_existing = None
+
+    df_new = fetch_symbol_prices(symbol, start_date=fetch_start, end_date=end_date)
+    if df_new is None:
+        if df_existing is not None:
+            return {"symbol": symbol, "status": "CACHED", "rows": len(df_existing)}
         return {"symbol": symbol, "status": "FAILED", "rows": 0}
-    if df.empty:
+
+    if df_existing is not None and not df_existing.empty:
+        if df_new.empty:
+            return {"symbol": symbol, "status": "CACHED", "rows": len(df_existing)}
+        df = pd.concat([df_existing, df_new], ignore_index=True)
+        df = df.drop_duplicates(subset=["trade_date"], keep="last").sort_values("trade_date").reset_index(drop=True)
+        df.to_parquet(out_file, index=False)
+        return {"symbol": symbol, "status": "UPDATED", "rows": len(df)}
+
+    if df_new.empty:
         return {"symbol": symbol, "status": "EMPTY", "rows": 0}
-        
-    df.to_parquet(out_file, index=False)
-    return {"symbol": symbol, "status": "FETCHED", "rows": len(df)}
+
+    df_new.to_parquet(out_file, index=False)
+    return {"symbol": symbol, "status": "FETCHED", "rows": len(df_new)}
 
 
 def load_universe_symbols() -> List[str]:
@@ -142,6 +161,7 @@ def main():
     parser.add_argument("--workers", type=int, default=8, help="Number of concurrent workers (default: 8)")
     parser.add_argument("--force", action="store_true", help="Force re-download even if parquet exists")
     parser.add_argument("--symbols", type=str, default="", help="Comma-separated subset of symbols for testing")
+    parser.add_argument("--end-date", type=str, default=DEFAULT_END, help="Upper date bound YYYY-MM-DD (default: today)")
     args = parser.parse_args()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -155,7 +175,7 @@ def main():
         if "VNINDEX" not in targets:
             targets.append("VNINDEX")
 
-    logger.info(f"Targeting {len(targets)} symbols (start: {DEFAULT_START}, end: {DEFAULT_END}, workers: {args.workers})")
+    logger.info(f"Targeting {len(targets)} symbols (start: {DEFAULT_START}, end: {args.end_date}, workers: {args.workers})")
 
     # 2. Multithreaded collection with progress reporting
     results = []
@@ -169,7 +189,7 @@ def main():
         pbar = None
 
     with ThreadPoolExecutor(max_workers=args.workers) as executor:
-        future_map = {executor.submit(process_symbol, sym, args.force): sym for sym in targets}
+        future_map = {executor.submit(process_symbol, sym, args.force, args.end_date): sym for sym in targets}
         for future in as_completed(future_map):
             sym = future_map[future]
             try:
@@ -204,6 +224,8 @@ def main():
     logger.info("Building combined master parquet file...")
     dfs = []
     for f in sorted(RAW_DIR.glob("*.parquet")):
+        if f.name == COMBINED_FILE.name:
+            continue
         try:
             dfs.append(pd.read_parquet(f))
         except Exception as e:
