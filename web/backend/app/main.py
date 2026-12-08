@@ -41,7 +41,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
-    version="1.0.0",
+    version="1.0.1",
     description="Read-only serving API cho he thong DELTA (2016-2025).",
     lifespan=lifespan,
 )
