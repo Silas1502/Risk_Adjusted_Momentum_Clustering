@@ -6,7 +6,7 @@ Thay đổi theo lát cắt nhỏ và giữ Research Core tách khỏi Product L
 
 ## Quy trình
 
-1. Đọc [documentation index](docs/README.md), [Project Map](docs/PROJECT_MAP.md) và tài liệu domain liên quan.
+1. Đọc [README](README.md), [Kế hoạch tổng thể M1–M3](docs/KE_HOACH_TONG_THE_M1_M2_M3_2016_2025.md) và tài liệu domain liên quan.
 2. Ghi rõ milestone, input/output và invariant bị ảnh hưởng.
 3. Chạy test baseline.
 4. Thực hiện focused change; nếu đổi contract thì thêm migration note, tests và version.

@@ -24,7 +24,7 @@ Financial và các phạm vi ngoài corporate_actions tiếp tục dùng DATE_ON
   đã tự từ chối DATE_ONLY. Agent không chạy mới route DATE_ONLY corporate_actions
   khi override còn hiệu lực. Version V1 giữ làm lịch sử, không còn là chỉ đạo hiện hành.
 
-Đọc `README.md`, `docs/README.md`, `docs/CURRENT_STATUS.md`, `docs/PROJECT_MAP.md`, `docs/ROADMAP.md` và `CONTRIBUTING.md` trước khi thay đổi kiến trúc. Tất cả thay đổi project nằm trong `SourceCode`; không sửa các PDF dưới `../TaiLieu`.
+Đọc `README.md`, `docs/KE_HOACH_TONG_THE_M1_M2_M3_2016_2025.md`, `docs/CURRENT_STATUS.md` và `CONTRIBUTING.md` trước khi thay đổi kiến trúc. Tất cả thay đổi project nằm trong `SourceCode`; không sửa các PDF dưới `../TaiLieu`.
 
 ## Lớp chỉ số sản phẩm (D-IND-01)
 
@@ -98,7 +98,7 @@ input cho việc mới. Các đoạn M1/M2 bên dưới mô tả gate lịch s�
 
 - Viết Markdown bằng tiếng Việt; giữ project terms bằng English khi rõ nghĩa hơn.
 - Contract/methodology thay đổi phải cập nhật `docs/DECISIONS.md`, `CHANGELOG.md`, config và tests liên quan.
-- `docs/README.md` là START HERE; không tạo status/audit/archive document rời.
+- `README.md` và `docs/KE_HOACH_TONG_THE_M1_M2_M3_2016_2025.md` là tài liệu tổng quan/kế hoạch chính; không tạo status/audit/archive document rời.
 - Giữ `docs/data/kbs_pilot_semantics.md` đúng path vì immutable legacy evidence có thể tham chiếu.
 
 ## Forbidden shortcuts

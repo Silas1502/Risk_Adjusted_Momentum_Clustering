@@ -14,44 +14,56 @@
 
 ---
 
+## MỤC LỤC TỔNG THỂ
+
+- [PHẦN I: KIẾN TRÚC TỔNG THỂ & SƠ ĐỒ DÒNG DỮ LIỆU END-TO-END (M1 → M2 → M3)](#phần-i-kiến-trúc-tổng-thể--sơ-đồ-dòng-dữ-liệu-end-to-end-m1--m2--m3)
+- [PHẦN II: THỰC THI CHUẨN HÓA M1 & M2 THỊ TRƯỜNG (MARKET WORKSTREAM)](#phần-ii-thực-thi-chuẩn-hóa-m1--m2-thị-trường-market-workstream)
+  - [1. Milestone M1: Chuẩn hóa Canonical C8 V2 & 19 Artifacts Thị trường](#1-milestone-m1-thu-thập-chuẩn-hóa-canonical-c8-v2--bộ-19-artifacts-đặc-trưng-thị-trường)
+  - [2. Milestone M2: Đối chuẩn & Phân cụm Thị trường (9 Bước Notebook)](#2-milestone-m2-thực-nghiệm-đối-chuẩn-đa-thuật-toán--phân-cụm-thị-trường-9-bước-thực-thi-notebook)
+- [PHẦN III: THỰC THI CHUẨN HÓA M1 & M2 TÀI CHÍNH (FINANCIAL B-PIT WORKSTREAM)](#phần-iii-thực-thi-chuẩn-hóa-m1--m2-tài-chính-financial-b-pit-workstream)
+  - [1. Milestone M1: BCTC DStock, Ngày công bố 3 Sở & 19 Chỉ số B-PIT](#1-milestone-m1-thu-thập-bctc-dstock-ngày-công-bố-3-sở--tính-toán-19-chỉ-số-quý-chuẩn-b-pit)
+  - [2. Milestone M2: Đối chuẩn & Phân cụm Tài chính B-PIT (9 Bước Notebook)](#2-milestone-m2-thực-nghiệm-đối-chuẩn-đa-thuật-toán--phân-cụm-tài-chính-b-pit-9-bước-thực-thi-notebook)
+- [PHẦN IV: DANH MỤC ARTIFACTS & TỆP MÔ HÌNH BÀN GIAO M1 & M2](#phần-iv-danh-mục-artifacts--tệp-mô-hình-bàn-giao-m1--m2)
+- [PHẦN V: MASTER SCHEMA M3 — DỮ LIỆU, BACKTEST, DASHBOARD & BÁO CÁO](#phần-v-master-schema-m3--kế-hoạch-tổng-thể-kết-hợp-dữ-liệu-backtest-dashboard-và-báo-cáo-tái-lập)
+  - [0. Cách đọc tài liệu](#0-cách-đọc-tài-liệu)
+  - [1. Tài liệu nguồn bắt buộc](#1-tài-liệu-nguồn-bắt-buộc)
+  - [2. Kiến trúc nghiên cứu M3](#2-kiến-trúc-nghiên-cứu-m3)
+  - [3. Các quy tắc (PIT, Staleness, Thanh khoản, Eligibility, Ranking, Khớp lệnh)](#3-các-quy-tắc)
+  - [4. Các quyết định đã khóa và dependency còn mở](#4-các-quyết-định-đã-khóa-và-dependency-còn-mở)
+  - [5. Khung dữ liệu chung](#5-khung-dữ-liệu-chung)
+- [PHẦN A — M3-A: BACKTEST THEO 4 BƯỚC, BẮT ĐẦU TỪ CÁC M3-A RUNTIME INPUT ĐÃ PIN](#phần-a--m3-a-backtest-theo-4-bước-bắt-đầu-từ-các-m3-a-runtime-input-đã-pin)
+  - [6. Điểm bắt đầu của M3-A](#6-điểm-bắt-đầu-của-m3-a)
+  - [7. Luồng hoạt động duy nhất của Backtest](#7-luồng-hoạt-động-duy-nhất-của-backtest)
+  - [8. Tổng quan nhiệm vụ nằm trong 4 bước](#8-tổng-quan-nhiệm-vụ-nằm-trong-4-bước)
+  - [9. Bước 1 — Chọn cổ phiếu và tạo Target Portfolio](#9-bước-1--chọn-cổ-phiếu-và-tạo-target-portfolio-cho-5-strategy)
+  - [10. Bước 2 — Giả lập mua/bán theo Engine GitHub](#10-bước-2--giả-lập-muabán-theo-engine-github)
+  - [11. Bước 3 — Holding Period](#11-bước-3--holding-period)
+  - [12. Bước 4 — Chuyển sang kỳ tiếp theo](#12-bước-4--chuyển-sang-kỳ-tiếp-theo)
+  - [13. Chạy 4 bước trên Development (Train) & Holdout (Test) 2016–2025](#13-chạy-4-bước-trên-development-và-holdout-hiện-hành-train--test-split-20162025)
+  - [14. Các Strategy được chạy trong cùng Output Contract](#14-các-strategy-được-chạy-trong-cùng-output-contract)
+  - [15. Ví dụ minh họa chi tiết qua 3 kỳ](#15-ví-dụ-minh-họa-chi-tiết-qua-3-kỳ)
+  - [16. Schema Canonical M3-A theo Output GitHub](#16-schema-canonical-m3-a-theo-output-github)
+  - [17. Benchmark — VNINDEX](#17-benchmark--vnindex)
+  - [18. Sau khi chạy xong 4 bước mới tính Performance](#18-sau-khi-chạy-xong-4-bước-mới-tính-performance)
+  - [19. Checklist toàn bộ M3-A theo 4 bước](#19-checklist-toàn-bộ-m3-a-theo-4-bước)
+- [PHẦN B — M3-B: TRIỂN KHAI WEB FULLSTACK & TỰ ĐỘNG HÓA PIPELINE (DELTA M3-B)](#phần-b--m3-b-triển-khai-web-fullstack--tự-động-hóa-pipeline-delta-m3-b)
+  - [1. Tổng quan hệ thống Web (M3-B)](#1-tổng-quan-hệ-thống-web-m3-b)
+  - [2. Yêu cầu kỹ thuật & Kiến trúc](#2-yêu-cầu-kỹ-thuật--kiến-trúc)
+  - [3. Cấu trúc thư mục `web/`](#3-cấu-trúc-thư-mục-web)
+  - [4. Thiết kế Database (Supabase PostgreSQL)](#4-thiết-kế-database-supabase-postgresql)
+  - [5. Thiết kế Backend API (FastAPI Read-Only)](#5-thiết-kế-backend-api-fastapi-read-only)
+  - [6. Thiết kế Frontend (Next.js 14+ — Sidebar dọc 4 Tab)](#6-thiết-kế-frontend-nextjs-14--sidebar-dọc-4-tab)
+  - [7. Kế hoạch Deployment (Vercel + Render + Supabase)](#7-kế-hoạch-deployment-vercel--render--supabase)
+  - [8. Checklist nghiệm thu M3-B](#8-checklist-nghiệm-thu-m3-b)
+  - [9. Tự động hóa Pipeline M1 → M2 → M3 → Web & Thông báo Email](#9-tự-động-hóa-pipeline-m1--m2--m3--web--thông-báo-email)
+
+---
+
 # PHẦN I: KIẾN TRÚC TỔNG THỂ & SƠ ĐỒ DÒNG DỮ LIỆU END-TO-END (M1 → M2 → M3)
 
 Hệ thống DELTA được thiết kế theo kiến trúc phân tầng độc lập (Decoupled Layered Architecture) gồm hai luồng dữ liệu song song (Thị trường C8 V2 & Tài chính BCTC Quý Chuẩn B-PIT), hội tụ tại tầng đối chuẩn thuật toán phân cụm (M2) và tích hợp vào danh mục đầu tư đa nhân tố (M3).
 
-```mermaid
-flowchart TD
-    subgraph TANG1_THU_THAP["Tầng 1: Thu thập & Chuẩn hóa Dữ liệu Sơ cấp M1 (2015–2025)"]
-        direction TB
-        MKT_SRC["DStock Finfo API<br/>Giá daily 1.522 mã + VNINDEX<br/>(VND, adClose, Volume, GTGD)"] --> M1_CANON["M1 Thị trường: C8 V2 Canonical<br/>prices_daily, benchmark_daily<br/>trading_calendar, securities"]
-        
-        FIN_SRC["DStock BCTC Hợp nhất<br/>15 Chỉ tiêu VAS (B01, B02, B03)<br/>45.810 báo cáo quý cân đối"] --> FIN_PIT["M1 Tài chính: BCTC Chuẩn B-PIT<br/>Ghép nối ngày công bố Web 3 Sở<br/>(HOSE, HNX, UPCoM & Lag Rule)"]
-        EX_SRC["Cổng CBTT 3 Sở GDCK<br/>Timestamp công bố thực tế"] --> FIN_PIT
-    end
-
-    subgraph TANG2_DAC_TRUNG["Tầng 2: Không gian Đặc trưng Điểm chuẩn T1"]
-        M1_CANON --> FEAT_MKT["9 Đặc trưng Động lượng & Rủi ro<br/>(mom_21/63/126/252, vol_63, dvol_63,<br/>mdd_126, beta_126, liquidity_21)<br/>120 Snapshot tháng (2016–2025)"]
-        
-        FIN_PIT --> FEAT_FIN["19 Chỉ số Tài chính Quý<br/>(Khử mùa vụ Rolling TTM & YoY)<br/>40 Kỳ quý BCTC (2016–2025)<br/>9 Đặc trưng Chuẩn B-PIT"]
-    end
-
-    subgraph TANG3_M2_BENCHMARK["Tầng 3: Đối chuẩn 28 Cấu hình & Quy chuẩn Hai Tầng M2"]
-        FEAT_MKT --> M2_MKT["Đối chuẩn Thị trường M2 (28 cấu hình)<br/>K-Means, PCA+K-Means, Ward, GMM<br/>k in [2..8] qua các snapshot đại diện"]
-        FEAT_FIN --> M2_FIN["Đối chuẩn Tài chính M2 (28 cấu hình)<br/>K-Means, PCA+K-Means, Ward, GMM<br/>k in [2..8] qua 40 kỳ quý BCTC"]
-        
-        M2_MKT & M2_FIN --> HARD_GATE["QUY CHUẨN HAI TẦNG (TWO-TIER HARD GATE)<br/>• Tầng 1: Cổng khả thi Viable (Min Cluster >= 5%)<br/>• Tầng 2: Điểm quy chuẩn CQS (50% Sil + 50% DB)"]
-        
-        HARD_GATE --> WIN_MODELS["LỰA CHỌN MÔ HÌNH DẪN ĐẦU KHẢ THI<br/>• Thị trường: K-Means (k=3, CQS=91.60, Min Sz=15.0%)<br/>• Tài chính: K-Means (k=2, CQS=77.74, Min Sz=33.6%)<br/>(Xuất mô hình .joblib & nhãn phân cụm)"]
-    end
-
-    subgraph TANG4_M3_INTEGRATION["Tầng 4: Master Schema M3 Backtest & Strategies"]
-        WIN_MODELS --> AS_OF_JOIN["Cơ chế Point-in-Time As-Of Join<br/>Lọc usable_from_date <= decision_date<br/>Chặn Look-ahead bias tuyệt đối"]
-        
-        AS_OF_JOIN --> STRAT_COMBINED["Strategy 1: Combined (Chính)<br/>Market Leading ∩ Financial Leading<br/>(Cụm Dẫn dắt Thị trường ∩ Cụm Dẫn dắt Tài chính)<br/>(Ranking 6 Tiêu chí: MC1-3 & FC1-3)"]
-        AS_OF_JOIN --> STRAT_BENCH["Strategies Đối chứng (2..3)<br/>Equal-weight, Momentum-only"]
-        
-        STRAT_COMBINED & STRAT_BENCH --> BACKTEST_ENGINE["Backtest Engine 4 Bước (GitHub Canonical)<br/>Rebalance hàng tháng -> Giả lập Lệnh<br/>Turnover, NAV, Sharpe, Drawdown"]
-    end
-```
+![Kiến trúc quy trình DELTA: M1 → M2 → M3](../Giao%20diện/Kiến%20trúc%20quy%20trình%20DELTA.jpg)
 
 ---
 
@@ -388,8 +400,8 @@ Toàn bộ các sản phẩm đã được kiểm tra, nghiệm thu và lưu tr�
 **Nhánh M3 tham chiếu:** `feature/indicators-v1`
 **Nhánh M2/handoff tham chiếu:** `m2-clustering-experiment`
 **Phiên bản kế hoạch:** cập nhật output contract + input contract theo GitHub và các quyết định của chủ dự án ngày 26/10/2026; bản rà soát + sync code 03/11/2026 (xem "Ghi chú rà soát 03/11/2026" ngay bên dưới)
-**Trạng thái:** M3-A Development + Holdout ĐÃ CHẠY, VERIFY VÀ SEAL (04/11/2026, code `c9c1f5f`, config LOCKED); Final Evaluation NOT_READY; M3-C PARTIAL; M3-B chưa làm
-**Phạm vi:** M3-A Danh mục và backtest + M3-B Dashboard + M3-C Báo cáo và khả năng tái lập
+**Trạng thái:** M3 Development + Holdout ĐÃ CHẠY, VERIFY VÀ SEAL (04/11/2026, code `c9c1f5f`, config LOCKED); Final Evaluation NOT_READY; M3-C PARTIAL; M3-B chưa làm
+**Phạm vi:** M3-A Danh mục và backtest + M3-B Dashboard (Web Fullstack) + M3-C Báo cáo và khả năng tái lập
 
 ## GHI CHÚ RÀ SOÁT 03/11/2026
 
@@ -408,7 +420,7 @@ Bản này sửa trên commit `f507a3e`. Các thay đổi gồm làm rõ hoặc 
 
 ## CẬP NHẬT QUYẾT ĐỊNH M3-A
 
-Các decision M3-A đã được owner phê duyệt có ưu tiên cao hơn các proposal hoặc mô tả cũ trong tài liệu.
+Các decision M3 đã được owner phê duyệt có ưu tiên cao hơn các proposal hoặc mô tả cũ trong tài liệu.
 
 Từ ngày 02/11/2026, decision queue Q1–Q17 và Q-date được coi là đã khóa về methodology theo nội dung chi tiết tại Mục 3, Mục 13, Mục 17 và Mục 36. Việc methodology đã khóa không đồng nghĩa implementation/input đã READY; các dependency kỹ thuật vẫn phải PASS trước official run.
 
@@ -514,7 +526,7 @@ Một nội dung đã được ghi thành owner decision trong `DECISIONS.md` kh
 
 Đây là tài liệu M3 chính để xác định:
 
-- phạm vi M3-A, M3-B, M3-C;
+- phạm vi M3, M3-B, M3-C;
 - Development / Holdout / Final Evaluation;
 - strategy definitions;
 - Candidate Universe;
@@ -739,7 +751,7 @@ momentum_only
 
 ## BẢNG THUẬT NGỮ VÀ BIẾN CỐT LÕI M3-A
 
-Bảng này giải thích các khái niệm xuất hiện xuyên suốt M3-A. Các công thức và biến kỹ thuật chi tiết của backtest được trình bày tại **Bảng các biến tính toán trong 4 bước M3-A** sau Mục 7.
+Bảng này giải thích các khái niệm xuất hiện xuyên suốt M3. Các công thức và biến kỹ thuật chi tiết của backtest được trình bày tại **Bảng các biến tính toán trong 4 bước M3** sau Mục 7.
 
 | Thuật ngữ / biến | Ý nghĩa | Dạng |
 | :--- | :--- | :--- |
@@ -1776,13 +1788,13 @@ Các mục CHỜ còn lại sau bảng này chỉ được phép là readiness/i
 
 # 5. KHUNG DỮ LIỆU CHUNG
 
-Mục này là nơi duy nhất trong tài liệu mô tả chi tiết **runtime input contract của M3-A**.
+Mục này là nơi duy nhất trong tài liệu mô tả chi tiết **runtime input contract của M3**.
 
 Các mục khác chỉ dẫn chiếu về Mục 5, không lặp lại toàn bộ path/schema.
 
 ## 5.1. Đầu vào từ hệ Market
 
-M3-A sử dụng hai nhóm input Market/execution.
+M3 sử dụng hai nhóm input Market/execution.
 
 ### A. `terminal.sqlite`
 
@@ -1819,7 +1831,7 @@ mdd_126
 
 được đọc từ Market state đã được upstream tạo.
 
-M3-A không fit lại Market clustering trong quá trình backtest.
+M3 không fit lại Market clustering trong quá trình backtest.
 
 Price data trong `terminal.sqlite` cung cấp tối thiểu:
 
@@ -1941,7 +1953,7 @@ Các file này không được tự dùng thay thế lẫn nhau nếu semantic k
 
 ## 5.2. Đầu vào từ hệ Financial
 
-M3-A sử dụng ba thành phần Financial chính.
+M3 sử dụng ba thành phần Financial chính.
 
 ### A. Financial B-PIT state
 
@@ -1988,7 +2000,7 @@ B-PIT = NOT_READY
 
 cho tới khi build + PIT audit + pin PASS.
 
-M3-A không refit B-PIT trong backtest; nó đọc upstream B-PIT state đã pin và sau đó áp Financial runtime PIT tại `decision_date`.
+M3 không refit B-PIT trong backtest; nó đọc upstream B-PIT state đã pin và sau đó áp Financial runtime PIT tại `decision_date`.
 
 ### B. Financial indicators
 
@@ -2076,7 +2088,7 @@ Không dùng `period_end` để thay thế thời điểm dữ liệu được p
 
 ## 5.3. Các phép xử lý bắt buộc sau khi đọc input
 
-M3-A vẫn phải thực hiện:
+M3 vẫn phải thực hiện:
 
 ```text
 Market state
@@ -2115,7 +2127,7 @@ code commit
 
 ## 5.4. Historical backtest segments
 
-Historical M3-A sử dụng:
+Historical M3 sử dụng:
 
 | Segment | Khoảng thời gian | Decision snapshots | Vai trò |
 |---|---|---:|---|
@@ -2142,7 +2154,7 @@ thuộc vùng ứng viên Final Evaluation.
 
 Exact Final Evaluation window chỉ được khóa sau khi data readiness và evaluation-status audit đạt yêu cầu.
 
-# PHẦN A — M3-A: BACKTEST THEO 4 BƯỚC, BẮT ĐẦU TỪ CÁC M3 RUNTIME INPUT ĐÃ PIN
+# PHẦN A — M3-A: BACKTEST THEO 4 BƯỚC, BẮT ĐẦU TỪ CÁC M3-A RUNTIME INPUT ĐÃ PIN
 
 # 6. ĐIỂM BẮT ĐẦU CỦA M3-A
 
@@ -2150,7 +2162,7 @@ Mục này không định nghĩa lại input contract.
 
 Chi tiết sáu logical runtime inputs được giữ duy nhất tại Mục 5 — Khung dữ liệu chung.
 
-M3-A chỉ bắt đầu khi toàn bộ runtime inputs bắt buộc đã:
+M3 chỉ bắt đầu khi toàn bộ runtime inputs bắt buộc đã:
 
 ```text
 đặt đúng logical path/version
@@ -2172,7 +2184,7 @@ INPUT_NOT_READY
 
 thì official backtest phụ thuộc input đó không được chạy.
 
-M3-A không chạy lại:
+M3 không chạy lại:
 
 ```text
 Market A clustering
@@ -2181,9 +2193,9 @@ Financial B-PIT clustering
 
 trong backtest.
 
-Hai hệ clustering là upstream state của M3-A.
+Hai hệ clustering là upstream state của M3.
 
-M2 K=2 cũ chỉ được dùng khi một research/control strategy hoặc config đã khóa yêu cầu; nó không phải runtime prerequisite của main M3-A.
+M2 K=2 cũ chỉ được dùng khi một research/control strategy hoặc config đã khóa yêu cầu; nó không phải runtime prerequisite của main M3.
 
 Sau khi input readiness PASS:
 
@@ -2215,7 +2227,7 @@ config = LOCKED
 
 # 7. LUỒNG HOẠT ĐỘNG DUY NHẤT CỦA BACKTEST
 
-Từ lúc sáu GitHub M3 runtime inputs đã audit/pin đầy đủ, toàn bộ M3-A được tổ chức theo đúng 4 bước:
+Từ lúc sáu GitHub M3 runtime inputs đã audit/pin đầy đủ, toàn bộ M3 được tổ chức theo đúng 4 bước:
 
 ```text
 ĐIỂM BẮT ĐẦU
@@ -2242,7 +2254,7 @@ Sau khi đã chạy xong 4 bước trên cho toàn bộ lịch sử mới tính 
 
 Ghi chú:
 
-- Các thuật ngữ cốt lõi như `decision_date`, `execution_date`, `ILLIQUID`, `traded universe`, `Market Eligible Pool`, `Financial Eligible Pool`, `Candidate Universe`, `Target Portfolio` và `Current Portfolio` đã được định nghĩa tại **Bảng thuật ngữ và biến cốt lõi M3-A**.
+- Các thuật ngữ cốt lõi như `decision_date`, `execution_date`, `ILLIQUID`, `traded universe`, `Market Eligible Pool`, `Financial Eligible Pool`, `Candidate Universe`, `Target Portfolio` và `Current Portfolio` đã được định nghĩa tại **Bảng thuật ngữ và biến cốt lõi M3**.
 - Bảng này chỉ giữ các biến phục vụ trực tiếp cho tính toán, state của engine hoặc canonical output trong 4 bước.
 - `values[ticker]` là state thực tế trong engine, lưu giá trị phần vốn đang nắm giữ ở ticker.
 - `marks[ticker]` là giá gần nhất được engine dùng để định giá ticker.
@@ -3460,7 +3472,7 @@ Chu trình tiếp tục theo Mục 7 cho tới hết segment; xử lý kỳ cu�
 Chỉ chạy bằng đúng rule đã khóa trước khi mở Holdout. Sharpe không được báo cáo.
 
 Tuy nhiên, upstream clustering model A/B đã từng được đánh giá
-trên dữ liệu bao gồm giai đoạn 2024–2025 trước khi M3-A chạy.
+trên dữ liệu bao gồm giai đoạn 2024–2025 trước khi M3 chạy.
 
 Vì vậy Holdout phải được mô tả là:
 - tách biệt đối với portfolio-rule evaluation;
@@ -6272,7 +6284,7 @@ Bước 4
 
 # 16. SCHEMA CANONICAL M3-A THEO OUTPUT GITHUB
 
-Mục này định nghĩa các canonical output của M3-A theo implementation GitHub hiện hành.
+Mục này định nghĩa các canonical output của M3 theo implementation GitHub hiện hành.
 
 Ý nghĩa của từng field được ghi trực tiếp trong schema để tránh tạo thêm bảng mô tả lặp lại.
 
@@ -7108,994 +7120,295 @@ do đó gross return và net return của base scenario là tương đương.
 
 ---
 
-# PHẦN B — M3-B: DASHBOARD / PRODUCT LAYER
+# PHẦN B — M3-B: TRIỂN KHAI WEB FULLSTACK & TỰ ĐỘNG HÓA PIPELINE (DELTA M3-B)
 
-M3-B đưa các kết quả đã được upstream tạo và xác minh lên
-web application hiện hành của repository.
+> **Dự án:** DELTA — Phân cụm động lượng & Chiến lược đầu tư TTCK Việt Nam (2016–2025)  
+> **Run chuẩn hóa:** `M3_10Y_CANONICAL_2016_2025`  
 
-Kiến trúc hiện hành:
+## 1. Tổng quan hệ thống Web (M3-B)
 
-web/frontend
-→ Next.js frontend
+### Mô tả dự án
 
-web/backend
-→ FastAPI read-only backend
+Xây dựng ứng dụng web **fullstack** cho phân hệ hiển thị **M3-B (Dashboard / Product Layer)** của hệ thống **DStock M1–M2–M3 (2016–2025)**. Website trình bày trực quan kết quả nghiên cứu định lượng trên **1.522 mã cổ phiếu** thuộc 3 sàn **HOSE (405), HNX (299), UPCoM (818)** qua hai luồng dữ liệu độc lập (**Thị trường C8 V2 — 120 kỳ tháng** và **Tài chính B-PIT — 40 kỳ quý**) cùng kết quả kiểm chứng danh mục **M3 Backtest** tách biệt **Train (2016–2023)** và **Test (2024–2025)**.
 
-M3-B là presentation/product layer, không phải research engine.
+### Nguyên tắc bắt buộc của tầng Web
 
-Các nguyên tắc bắt buộc:
-
-- chỉ đọc versioned/sealed research artifacts;
-- không fit lại Market/Financial clustering;
-- không recompute research features/metrics nếu upstream đã cung cấp;
-- không tự thực hiện PIT alignment riêng;
-- không forward-fill hoặc biến missing thành 0;
-- không biến cluster label thành khuyến nghị mua/bán;
-- nếu hiển thị M3-A, phải truy được run/config/input/provenance tương ứng;
-- frontend/backend chỉ trình bày kết quả, không được dẫn dắt methodology.
-
-Chi tiết nhiệm vụ triển khai M3-B được giữ tại tài liệu M3-B riêng.
-Master plan này chỉ giữ phạm vi, dependency và acceptance boundary.
+- **Chỉ đọc (Read-only serving):** Backend và Frontend chỉ đọc dữ liệu đã được pipeline M1–M2–M3 tính toán, xác minh và khóa trong `manifest.json`. Không fit lại mô hình K-Means, không tính lại feature/PIT trên web.
+- **Tách bạch 2 hệ phân cụm:** Thị trường (`K-Means k=3`, cập nhật theo tháng `as_of_date`) và Tài chính B-PIT (`K-Means k=2`, cập nhật theo quý, mỗi mã có `usable_from_date` riêng theo ngày công bố thực tế) luôn được hiển thị đúng tần suất thời gian riêng biệt.
+- **Trung thực dữ liệu thiếu:** Giá trị thiếu hoặc trạng thái `ILLIQUID`, `STALE` hiển thị rõ `N/A` / badge trạng thái, tuyệt đối không forward-fill hay biến thành `0`.
+- **Chuẩn báo cáo M3:** Không hiển thị **Sharpe Ratio** trong các bảng hiệu năng Development/Holdout (sử dụng Tổng LN, CAGR, Độ biến động, Max Drawdown, Calmar Ratio, Tỷ lệ tháng dương, Số CP TB).
+- **Không khuyến nghị đầu tư:** Hiển thị nhãn lưu ý đây là kết quả nghiên cứu định lượng, không phải khuyến nghị mua/bán.
 
 ---
 
-# PHẦN C — M3-C: BÁO CÁO KỸ THUẬT VÀ NOTEBOOK TÁI LẬP KẾT QUẢ
+## 2. Yêu cầu kỹ thuật & Kiến trúc
 
-# 20. MỤC TIÊU M3-C
+### 2.1. Tech Stack
 
-M3-C bám đúng yêu cầu:
+| Layer | Công nghệ | Hosting / Lưu trữ |
+|-------|-----------|-------------------|
+| **Data & Models (Offline M1–M3)** | Python (`scripts/`, `notebooks/`), `.parquet`, `.json`, `.joblib` | Local / GitHub (`data/clustering/`, `data/experiments/m3/`) |
+| **Database (Serving DB)** | PostgreSQL (Read-only cho Web) | **Supabase** |
+| **Backend API** | FastAPI (Python 3.10+, Pydantic, `supabase` / `psycopg`) | **Render.com** |
+| **Frontend** | Next.js 14+ (App Router, TypeScript, Tailwind CSS, Recharts) | **Vercel** |
+| **Version Control** | Git + GitHub | GitHub |
 
-> **Báo cáo kỹ thuật + notebook tái lập được kết quả.**
+### 2.2. Kiến trúc luồng dữ liệu
 
-M3-C **không tạo phương pháp mới** và **không làm lại vai trò của M3-A hoặc M3-B**.
-
-M3-C phải thực hiện ba việc chính:
-
-1. **Báo cáo kỹ thuật** toàn bộ kết quả nghiên cứu M3, trọng tâm là kết quả M3-A gồm strategy chính Combined, bốn đối chứng Market-only, Financial-only, Equal-weight, Momentum-only và benchmark chính thức VNINDEX;
-2. cung cấp các **notebook tái lập kết quả chính**, để từ đúng đầu vào, cấu hình và mã nguồn đã khóa có thể tạo lại các bảng, chỉ số và biểu đồ quan trọng dùng trong báo cáo;
-3. ghi lại **kết quả đánh giá cuối** sau khi M3-A đã chạy, khóa và niêm phong kết quả đó.
-
-M3-C có thể mô tả ngắn kiến trúc M3-B trong báo cáo kỹ thuật, nhưng:
-
-- không tạo lại gói dữ liệu dashboard;
-- không kiểm thử lại API/frontend thay cho M3-B;
-- không cần notebook riêng cho dashboard;
-- mọi xác minh nguồn → gói → API → giao diện thuộc trách nhiệm hoàn thành của M3-B.
-
-Khái niệm **tái lập được kết quả** trong M3-C nghĩa là:
-
-```text
-Đúng đầu vào đã khóa
-+
-Đúng cấu hình / quy tắc đã khóa
-+
-Đúng phiên bản mã nguồn
-        ↓
-Chạy notebook hoặc mô-đun chính thức
-        ↓
-Tạo lại được các bảng / chỉ số / biểu đồ chính
-        ↓
-Khớp với kết quả đã được M3-A niêm phong
-```
-
-Notebook không được viết một phiên bản business logic thứ hai chỉ để cho ra cùng kết quả. Nếu logic đã nằm trong mô-đun Python được kiểm thử, notebook phải gọi lại mô-đun đó hoặc đọc output chính thức rồi tái tạo phần trình bày/đối chiếu.
+![Kiến trúc luồng dữ liệu M3-B](../Giao%20diện/Kiến%20trúc%20luồng%20dữ%20liệu%20M3-B.jpg)
 
 ---
 
-# 21. KẾ HOẠCH NOTEBOOK M3-C
-
-M3-C giữ 4 notebook chính:
+## 3. Cấu trúc thư mục `web/`
 
 ```text
-M3/notebooks/
-├── 01_Du_Lieu_Va_PIT.ipynb
-├── 02_Tai_Lap_Lua_Chon_Danh_Muc.ipynb
-├── 03_Tai_Lap_Backtest_Va_Benchmark.ipynb
-└── 04_Bao_Cao_Danh_Gia_Cuoi.ipynb
-```
-
-Notebook **không viết lại business logic**. Nó đọc sealed run hoặc gọi đúng module chính thức với cùng config/hash để kiểm chứng.
-
-Bộ output canonical được M3-C phép phụ thuộc:
-
-```text
-targets_<strategy>.csv
-trade_ledger_<strategy>.csv
-holdings_<strategy>.csv
-turnover_<strategy>.csv
-nav_<strategy>.csv
-benchmark_vnindex.csv
-metrics.json
-manifest.json
-```
-
-# 22. M3-C NHIỆM VỤ 01 — NOTEBOOK DỮ LIỆU VÀ PIT
-
-## Mục tiêu
-
-Chứng minh run dùng đúng input/version/hash và PIT contract mà **không cần** `aligned_market_financial_snapshots.csv`.
-
-## Đầu vào
-
-```text
-manifest.json
-config đã hash
-Market/Financial handoff hoặc database input đã pin
-availability/PIT artifact đã pin
-targets_<strategy>.csv
-```
-
-## Cách làm
-
-1. Đọc `manifest.json` để xác định run_id, segment,
-config, config hash, status, targets_only và counts.
-2. Đọc config và code commit.
-3. Với một mẫu `decision_date`, gọi **chính module PIT/strategy chính thức** hoặc truy nguyên cùng input để kiểm tra `usable_from_date <= decision_date`; không viết rule PIT thứ hai trong notebook.
-4. Đối chiếu target tái tạo với `targets_<strategy>.csv`.
-5. Báo PASS/FAIL và mọi discrepancy.
-
-Không tạo một alignment CSV canonical mới.
-
-# 23. M3-C NHIỆM VỤ 02 — NOTEBOOK TÁI LẬP LỰA CHỌN DANH MỤC
-
-## Mục tiêu
-
-Tái lập đúng logic tạo Target Portfolio của từng strategy bằng module chính thức và đối chiếu `targets_<strategy>.csv`.
-
-## Đầu vào
-
-```text
-manifest.json
-config
-inputs đã pin
-targets_<strategy>.csv
-```
-
-## Đầu ra notebook
-
-- một số bảng minh họa internal computation trong notebook;
-- đối chiếu `decision_date/ticker/rank/target_weight/candidates/status` với `targets_<strategy>.csv`;
-- không persist `combined_candidates.csv`, `decision_features.csv`, `combined_ranking.csv` thành canonical artifact.
-
-# 24. M3-C NHIỆM VỤ 03 — NOTEBOOK TÁI LẬP BACKTEST VÀ BENCHMARK
-
-## Đầu vào
-
-```text
-trade_ledger_<strategy>.csv
-holdings_<strategy>.csv
-turnover_<strategy>.csv
-nav_<strategy>.csv
-benchmark_vnindex.csv
-metrics.json
-manifest.json
-```
-
-## Kiểm tra bắt buộc
-
-- `holdings_<strategy>.csv` có đúng schema date/ticker/weight;
-- `CASH` được biểu diễn đúng như một row khi phù hợp;
-- tổng weight của holdings tại mỗi snapshot hợp lệ theo tolerance;
-- failed trade có `executed=0` đúng semantics;
-- `SCALED` khớp `scale`;
-- turnover khớp `(executed BUY + executed SELL)/(2 × pre_trade_NAV)` khi tái tính từ ledger/NAV;
-- NAV curve khớp output sealed;
-- metrics tái tính từ NAV/turnover/holdings/ledger khớp `metrics.json` trong tolerance;
-- VNINDEX dùng exact segment/window;
-- Development/Holdout không tính Sharpe.
-
-# 25. M3-C NHIỆM VỤ 04 — NOTEBOOK BÁO CÁO ĐÁNH GIÁ CUỐI
-
-Chỉ chạy sau khi Final Evaluation đã sealed. Notebook đọc đúng bộ output canonical của run Final, tái tạo bảng/biểu đồ báo cáo và Sharpe nếu segment Final được phép. Không thay config, không tune lại và không mở một output intermediate legacy để thay thế canonical run.
-
----
-
-# 26. RANH GIỚI TRÁCH NHIỆM CỦA M3-C
-
-Để tránh lặp việc, giữ ranh giới sau:
-
-```text
-M3-A
-→ tạo và niêm phong kết quả nghiên cứu / backtest
-
-M3-B
-→ tạo và kiểm thử dashboard
-→ chịu trách nhiệm truy nguyên nguồn → gói → API → giao diện
-
-M3-C
-→ tái lập các kết quả chính cần cho báo cáo
-→ đối chiếu với artifact M3-A
-→ viết báo cáo kỹ thuật
-→ viết hướng dẫn tái lập
-```
-
-M3-C không làm lại:
-
-- xác minh chính thức Market/Financial handoff thay M3-A;
-- lựa chọn methodology mới;
-- chạy lại clustering để chọn K mới;
-- tạo Candidate / ranking bằng một logic khác M3-A;
-- xây lại dashboard package;
-- kiểm thử API/frontend thay M3-B;
-- mở lại dữ liệu đánh giá cuối để tuning strategy.
-
----
-
-# 27. ĐẦU RA BÀN GIAO M3-C
-
-M3-C tối thiểu bàn giao:
-
-```text
-M3/notebooks/
-├── 01_Du_Lieu_Va_PIT.ipynb
-├── 02_Tai_Lap_Lua_Chon_Danh_Muc.ipynb
-├── 03_Tai_Lap_Backtest_Va_Benchmark.ipynb
-└── 04_Bao_Cao_Danh_Gia_Cuoi.ipynb
-
-M3/HUONG_DAN_THUC_HIEN_M3.md
-
-M3/reports/
-└── BAO_CAO_KY_THUAT_M3.md
-```
-
-Ngoài ra phải có bằng chứng đối chiếu cho biết các bảng / chỉ số / biểu đồ trong notebook và báo cáo được sinh từ version/hash nào của input và code.
-
-Không bắt buộc tạo một bản sao mới của toàn bộ artifact M3-A/M3-B trong thư mục M3-C.
-
----
-
-# 28. ĐIỀU KIỆN HOÀN THÀNH NỘI BỘ M3-C
-
-M3-C chỉ được coi là hoàn tất khi:
-
-- 4 notebook chính chạy được với đầu vào đã version hóa;
-- mỗi notebook ghi rõ input, code version và output;
-- Notebook 01 chứng minh được PIT/no-look-ahead từ manifest + input đã pin + module chính thức và đối chiếu `targets_<strategy>.csv`;
-- Notebook 02 tái lập được Candidate → 6 tiêu chí → ranking → top 30% và khớp `targets_<strategy>.csv`;
-- Notebook 03 tái lập được `ledger/holdings/turnover/nav/benchmark/metrics` theo từng đoạn;
-- Notebook 04 trình bày lại được đánh giá cuối từ output đã niêm phong mà không thay strategy;
-- Báo cáo kỹ thuật lấy số liệu từ tệp / notebook, không nhập tay;
-- `HUONG_DAN_THUC_HIEN_M3.md` chỉ rõ thứ tự, command và điều kiện dừng;
-- mọi số liệu chính truy ngược được về input, config, code version và artifact nguồn;
-- không có notebook riêng lặp lại nhiệm vụ xây / kiểm thử dashboard của M3-B.
-
-# 29. BÁO CÁO KỸ THUẬT M3
-
-Báo cáo kỹ thuật là đầu ra chính của yêu cầu **“Báo cáo kỹ thuật”** trong M3-C.
-
-Báo cáo tối thiểu nên có:
-
-1. Mục tiêu nghiên cứu M3.
-2. Nguồn dữ liệu và các phiên bản chính được sử dụng.
-3. Kiến trúc hai hệ phân cụm độc lập.
-4. Cách căn chỉnh Market–Financial theo thời gian/PIT.
-5. Quy tắc tạo Candidate Universe.
-6. Ba tiêu chí Market và ba tiêu chí Financial.
-7. Quy tắc xếp hạng Combined và chọn top 30%.
-8. Cơ chế thực hiện giao dịch, tiền mặt và tái cân bằng.
-9. Kết quả strategy chính Combined.
-10. Kết quả bốn đối chứng nghiên cứu:
-
-- Market-only;
-
-- Financial-only;
-
-- Equal-weight;
-
-- Momentum-only.
-11. Benchmark chính thức: VNINDEX.
-12. Kết quả lịch sử Development và Holdout trình bày tách biệt.
-13. Các chỉ số hiệu quả / rủi ro / turnover / cash / failed execution đã được duyệt.
-14. Kết quả đánh giá cuối.
-15. Giới hạn dữ liệu và giới hạn phương pháp.
-16. Khả năng tái lập: input version, config version, code version, hash và notebook tương ứng.
-17. Phần mô tả ngắn về M3-B và đường dẫn / bằng chứng sang kết quả dashboard nếu cần cho tài liệu tổng thể.
-
-Báo cáo không được:
-
-- nhập tay các con số mà không truy ngược được về tệp nguồn;
-- thay phương pháp để làm kết quả đẹp hơn;
-- biến nhãn phân cụm thành khuyến nghị đầu tư;
-- trình bày dashboard như bằng chứng thay thế cho kết quả nghiên cứu gốc.
-
----
-
-# 30. HƯỚNG DẪN TÁI LẬP
-
-Mục tiêu là để một người mới có thể đi từ:
-
-```text
-Repository + đúng commit
-        +
-Runtime inputs đã version hóa
-        +
-Config đã khóa
-        +
-Module chính thức
-        ↓
-Tái lập / kiểm chứng kết quả M3
-        ↓
-Đối chiếu với canonical artifacts
-```
-
-Không viết lại business logic M3 trong tài liệu hoặc notebook.
-
-Nếu logic đã tồn tại trong:
-
-```text
-src/delta_t1/m3/
-scripts/run_m3.py
-```
-
-thì phải sử dụng lại module/command chính thức đó.
-
----
-
-## 30.1. Mỗi bước trong hướng dẫn phải ghi
-
-Mỗi bước tối thiểu phải có:
-
-- mục đích;
-- input/tệp cần dùng;
-- path thực tế;
-- version/hash cần kiểm tra;
-- config sử dụng;
-- code commit;
-- command hoặc module chính thức;
-- output cần tạo hoặc kiểm tra;
-- cách đối chiếu với canonical output;
-- điều kiện PASS;
-- điều kiện FAIL/DỪNG;
-- bước tiếp theo.
-
-Không ghi command cho notebook/module chưa tồn tại hoặc chưa được xác minh trên repository.
-
----
-
-## 30.2. Luồng tái lập tổng quát
-
-```text
-Kiểm tra repository / branch / commit / môi trường
-        ↓
-Kiểm tra config
-        ↓
-Kiểm tra manifest
-        ↓
-Kiểm tra 6 logical runtime inputs
-        ↓
-Kiểm tra version / hash / schema / coverage
-        ↓
-Notebook 01 — Dữ liệu và PIT
-        ↓
-Notebook 02 — Tái lập lựa chọn danh mục
-        ↓
-Notebook 03 — Tái lập backtest và benchmark
-        ↓
-Final Evaluation đã verified + sealed?
-        │
-        ├── CHƯA
-        │     ↓
-        │   Notebook 04 = NOT_READY
-        │
-        └── RỒI
-              ↓
-        Notebook 04 — Báo cáo đánh giá cuối
-              ↓
-Đối chiếu canonical artifacts
-              ↓
-Hoàn thiện Báo cáo kỹ thuật M3
-```
-
-Notebook có nhiệm vụ:
-
-```text
-đọc
-tái lập
-đối chiếu
-trình bày
-```
-
-không tạo một implementation M3 thứ hai.
-
-Nếu cần chạy lại toàn bộ M3-A, phải gọi đúng `scripts/run_m3.py` và các module chính thức.
-
----
-
-## 30.3. Các trường hợp phải DỪNG
-
-Phải DỪNG nếu xảy ra ít nhất một trường hợp:
-
-- thiếu runtime input bắt buộc;
-- path input không đúng;
-- hash/version không khớp;
-- schema thực tế không đáp ứng loader contract;
-- coverage không đủ cho segment cần chạy;
-- Market/Financial/PIT input chưa đạt readiness;
-- code commit không xác định được;
-- config cần cho official backtest chưa ở trạng thái `LOCKED`;
-- owner decision đã khóa nhưng ADR/config/code tương ứng chưa được sync hoặc không khớp decision;
-- canonical backtest artifact chưa tồn tại hoặc chưa được verify;
-- notebook tái lập không khớp canonical output mà chưa giải thích được;
-- VNINDEX không có đúng segment/window;
-- Final window chưa được khóa;
-- Final input chưa đạt readiness;
-- Final run chưa sealed nhưng Notebook 04 được yêu cầu chạy.
-
-Không sửa methodology/config chỉ để làm notebook khớp kết quả.
-
----
-
-## 30.4. Kiểm tra repository và môi trường
-
-Chạy tối thiểu:
-
-```powershell
-git branch --show-current
-git rev-parse HEAD
-git status --short
-
-.venv\Scripts\python.exe -m unittest discover -s tests -v
-.venv\Scripts\python.exe -m compileall -q src tests scripts run.py
-```
-
-Ghi lại:
-
-```text
-BRANCH
-HEAD
-WORKTREE STATUS
-CONFIG PATH
-CONFIG SHA256
-```
-
-Nếu local và remote diverge:
-
-```text
-LOCAL_HEAD
-REMOTE_HEAD
-DIVERGENCE
-```
-
-Không tự reset local theo remote.
-
----
-
-## 30.5. Command M3-A hiện được GitHub hỗ trợ
-
-Runner chính thức:
-
-```text
-scripts/run_m3.py
-```
-
-### Khi config còn `PROPOSED`
-
-Chỉ chạy targets-only:
-
-```powershell
-python scripts/run_m3.py --segment development --targets-only
-```
-
-Targets-only dùng để kiểm tra:
-
-```text
-PIT
-Candidate Universe
-candidate count
-UNIVERSE_TOO_SMALL
-ranking/picks
-target_weight
-status
-```
-
-Không tính return.
-
-Không coi targets-only là official backtest.
-
----
-
-### Khi config đã `LOCKED`
-
-Có thể chạy:
-
-```powershell
-python scripts/run_m3.py --segment development
-python scripts/run_m3.py --segment holdout
-```
-
-Official historical backtest không được chạy khi config vẫn `PROPOSED`.
-
----
-
-## 30.6. Phân biệt output theo loại run
-
-### Targets-only
-
-Tạo tối thiểu:
-
-```text
-targets_<strategy>.csv
-manifest.json
-```
-
-Không yêu cầu:
-
-```text
-trade_ledger
-holdings
-turnover
-nav
-benchmark
-metrics
+web/
+├── backend/                          # [B1-B10] FastAPI Read-Only Backend
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── main.py                   # Khởi tạo FastAPI, CORS, routers
+│   │   ├── config.py                 # Đọc biến môi trường (SUPABASE_URL, SUPABASE_KEY, CORS_ORIGINS)
+│   │   ├── database.py               # Client kết nối Supabase (kèm fallback đọc local artifact nếu cần)
+│   │   ├── schemas.py                # Pydantic response models
+│   │   └── routers/
+│   │       ├── overview.py           # GET /overview, GET /manifest
+│   │       ├── clustering.py         # GET /clustering/market, GET /clustering/financial
+│   │       ├── backtest.py           # GET /backtest/summary, /backtest/nav, /backtest/targets
+│   │       └── stocks.py             # GET /stocks/search, GET /stocks/{ticker}
+│   ├── requirements.txt              # fastapi, uvicorn, pydantic, supabase, python-dotenv
+│   └── Dockerfile                    # Cấu hình container cho Render (nếu cần)
+│
+├── database/                         # [D1-D6] Quản lý Schema & Seed lên Supabase
+│   ├── schema.sql                    # CREATE TABLE + Indexes cho 6 bảng phục vụ web
+│   ├── policies.sql                  # Bật RLS & Policy chỉ cho phép SELECT (public/anon read-only)
+│   └── seed_data.py                  # Script đọc .parquet/.json/.csv từ data/ để import vào Supabase
+│
+└── frontend/                         # [F1-F10] Next.js 14+ App Router
+    ├── src/
+    │   ├── app/
+    │   │   ├── layout.tsx            # Khung chung: Sidebar dọc bên trái (4 tab) + vùng nội dung phải
+    │   │   ├── page.tsx              # Tab 1: Tổng quan (/)
+    │   │   ├── clustering/
+    │   │   │   └── page.tsx          # Tab 2: Phân cụm (/clustering)
+    │   │   ├── backtest/
+    │   │   │   └── page.tsx          # Tab 3: Backtest & Chiến lược (/backtest)
+    │   │   └── search/
+    │   │       └── page.tsx          # Tab 4: Tìm kiếm mã (/search)
+    │   ├── components/
+    │   │   ├── layout/
+    │   │   │   └── Sidebar.tsx       # Sidebar dọc: Logo DStock, 4 Tab, Badge Run & Disclaimer
+    │   │   ├── clustering/
+    │   │   │   ├── ClusterScatterChart.tsx   # Biểu đồ phân cụm theo snapshot
+    │   │   │   └── IndicatorGlossaryTable.tsx # Bảng giải thích ý nghĩa chỉ số
+    │   │   ├── backtest/
+    │   │   │   ├── NavDrawdownChart.tsx      # Biểu đồ NAV & Drawdown 4 chiến lược
+    │   │   │   ├── MetricsComparisonTable.tsx # Bảng hiệu năng Train/Test (không Sharpe)
+    │   │   │   └── TargetPortfolioTable.tsx  # Bảng Top 30% kèm 6 chỉ số & Ranking
+    │   │   └── search/
+    │   │       ├── MarketColumn.tsx          # Cột trái: Cụm & 9 đặc trưng Thị trường
+    │   │       └── FinancialColumn.tsx       # Cột phải: Cụm B-PIT & đủ 19 chỉ số Tài chính
+    │   ├── services/
+    │   │   └── api.ts                # Fetch wrapper gọi FastAPI Backend
+    │   └── types/
+    │       └── index.ts              # TypeScript interfaces khớp schemas.py
+    ├── .env.local.example            # NEXT_PUBLIC_API_URL=http://localhost:8000
+    ├── package.json
+    └── tailwind.config.ts
 ```
 
 ---
 
-### Full backtest
+## 4. Thiết kế Database (Supabase PostgreSQL)
 
-Tạo:
+### 4.1. Danh sách bảng (`web/database/schema.sql`)
 
-```text
-targets_<strategy>.csv
-trade_ledger_<strategy>.csv
-holdings_<strategy>.csv
-turnover_<strategy>.csv
-nav_<strategy>.csv
-benchmark_vnindex.csv
-metrics.json
-manifest.json
-```
+| STT | Tên bảng | Nguồn dữ liệu import | Cột chính & Mục đích | Mức độ |
+|-----|----------|----------------------|----------------------|--------|
+| D1 | `run_manifests` | `data/experiments/m3/canonical_run_2016_2025/manifest.json` & `data/clustering/market/manifest.json` | `id`, `run_version`, `config_json` (JSONB), `created_at` — Truy nguyên cấu hình & phiên bản run | Bắt buộc |
+| D2 | `market_snapshots` | `market_clustering_labels_2016_2025.parquet` + `feature_snapshots.parquet` | `ticker`, `exchange`, `as_of_date`, `split` (`TRAIN`/`TEST`), `cluster_id`, `cluster_label`, `is_liquid`, `pca_x`, `pca_y`, 9 đặc trưng (`mom_21`, `mom_63`, `mom_126`, `mom_252`, `vol_63`, `downside_vol_63`, `mdd_126`, `beta_126`, `liquidity_21`) | Bắt buộc |
+| D3 | `financial_snapshots` | `financial_clustering_labels_2016_2025.parquet` + `quarterly_indicators_2016_2025.parquet` | `ticker`, `exchange`, `quarter_key`, `year`, `quarter`, `usable_from_date`, `split`, `cluster_id`, `cluster_label`, `pca_x`, `pca_y`, đầy đủ **19 chỉ số tài chính quý** (`shares`, `bvps`, `market_cap`, `eps_ttm`, `pe_ttm`, `pb`, `roe_ttm`, `roa_ttm`, `gross_margin`, `net_margin`, `revenue_growth`, `profit_growth`, `debt_to_equity`, `current_ratio`, `asset_turnover`, `cfo_to_ni`, `f_score`, `m_score`, `z_score_dp`) | Bắt buộc |
+| D4 | `m3_performance_metrics` | `m3_performance_metrics_train_test.csv` | `segment` (`Train (2016–2023)` / `Test (2024–2025)`), `strategy`, `n_periods`, `total_return_pct`, `cagr_pct`, `volatility_pct`, `max_drawdown_pct`, `calmar_ratio`, `positive_month_pct`, `avg_num_stocks` *(Không có cột Sharpe)* | Bắt buộc |
+| D5 | `m3_nav_series` | `nav_train_2016_2023.parquet` & `nav_test_2024_2025.parquet` | `segment`, `date`, `strategy`, `nav`, `drawdown_pct` | Bắt buộc |
+| D6 | `m3_target_portfolios` | `target_portfolios_m3.json` | `decision_date`, `segment`, `ticker`, `rank`, `is_top_30`, `combined_score`, `mc1_mom_126`, `mc2_downside_vol_63`, `mc3_liquidity_21`, `fc1_roe`, `fc2_f_score`, `fc3_z_score`, `target_weight`, `status_flag` | Bắt buộc |
 
-Hướng dẫn phải xác định loại run trước khi kiểm tra output.
+### 4.2. Giải thích chi tiết từng bảng trong Database
 
----
+1. **`run_manifests` — Lưu cấu hình & phiên bản chạy chuẩn hóa**
+   - **Mục đích:** Lưu siêu dữ liệu (metadata) của các lần chạy đã khóa (`manifest.json`), gồm phiên bản run (`M3_10Y_CANONICAL_2016_2025`), tham số mô hình (`market_model`, `financial_model`), quy tắc giao dịch (`top_share`, `hysteresis_hold_share`, `buy_fee`, `sell_fee`, `n_min`, `stale_months`) và mốc thời gian Train/Test.
+   - **Phục vụ trên Web:** Hiển thị badge phiên bản ở góc dưới Sidebar và các thẻ thông số tổng quan trên **Tab Tổng quan** & **Tab Backtest**.
 
-# 31. THỨ TỰ THỰC HIỆN TOÀN DỰ ÁN
+2. **`market_snapshots` — Dữ liệu phân cụm & 9 đặc trưng Thị trường theo tháng**
+   - **Mục đích:** Gộp kết quả nhãn cụm từ `market_clustering_labels_2016_2025.parquet` và 9 đặc trưng động lượng–rủi ro từ `feature_snapshots.parquet` cho 120 snapshot cuối tháng (`2016–2025`), phân vùng rõ `TRAIN` (`2016–2023`) và `TEST` (`2024–2025`). Lưu thêm tọa độ chiếu **LDA 2D** (`pca_x` = `LD1`, `pca_y` = `LD2`, tính sẵn offline từ 9 đặc trưng chuẩn hóa T1 fit trên `TRAIN`) để frontend vẽ trực tiếp biểu đồ scatter tách rõ 3 cụm mà không tính lại trên web.
+   - **Phục vụ trên Web:**
+     - **Tab Phân cụm (chế độ Thị trường):** Vẽ biểu đồ Scatter 2D trên trục `LD1 – LD2` theo `as_of_date`, thống kê tỷ trọng 3 cụm (`Dẫn dắt`, `Bình ổn`, `Tụt hậu`) và tách riêng nhóm `ILLIQUID`.
+     - **Tab Tìm kiếm (cột trái):** Vẽ dải timeline 120 tháng và bảng 9 đặc trưng mới nhất của từng mã.
 
-Mục này chỉ quy định **thứ tự thực hiện**. Chi tiết methodology, input contract, output contract và execution semantics được định nghĩa tại các mục tương ứng phía trên và không lặp lại tại đây.
+3. **`financial_snapshots` — Dữ liệu phân cụm B-PIT & đủ 19 chỉ số Tài chính theo quý**
+   - **Mục đích:** Gộp nhãn cụm tài chính (`financial_clustering_labels_2016_2025.parquet`) với bộ 19 chỉ số tài chính quý (`quarterly_indicators_2016_2025.parquet`) theo 40 kỳ quý (`2016–2025`), kèm tọa độ chiếu PCA 2D (`pca_x` = `PC1`, `pca_y` = `PC2`, tính sẵn offline từ 9 đặc trưng tài chính chuẩn hóa T1). Bảng giữ nguyên cột `usable_from_date` (ngày công bố hợp lệ theo Point-in-Time) và giữ nguyên `NULL` cho các ô thiếu dữ liệu (tuyệt đối không điền `0`).
+   - **Phục vụ trên Web:**
+     - **Tab Phân cụm (chế độ Tài chính B-PIT):** Vẽ biểu đồ Scatter 2D trên trục `PC1 – PC2` theo kỳ quý, thống kê tỷ trọng 2 cụm (`Lành mạnh`, `Kém hiệu quả`) và hiển thị `usable_from_date` riêng của từng mã trên tooltip.
+     - **Tab Tìm kiếm (cột phải):** Vẽ dải timeline 40 quý và hiển thị bảng đầy đủ 19 chỉ số (Định giá & Quy mô, Hiệu quả sinh lời & Tăng trưởng, Đòn bẩy & Điểm chất lượng), render `N/A` khi giá trị là `NULL`.
 
-## Giai đoạn 0 — Sync decision đã khóa vào Git/config
+4. **`m3_performance_metrics` — Bảng tổng hợp hiệu năng Backtest M3 (Train & Test)**
+   - **Mục đích:** Lưu nguyên trạng bảng chỉ số hiệu năng đã tính sẵn từ `m3_performance_metrics_train_test.csv` cho 2 phân kỳ (`Train (2016–2023)` — 95 kỳ và `Test (2024–2025)` — 22 kỳ) và 4 chiến lược (`COMBINED`, `MOMENTUM_ONLY`, `EQUAL_WEIGHT`, `VNINDEX`). Không lưu hay tính Sharpe Ratio.
+   - **Phục vụ trên Web:** Render trực tiếp **Bảng chỉ số hiệu năng** trong **Tab Backtest & Chiến lược**.
 
-Decision queue Q1–Q17/Q-date đã được owner khóa về methodology.
+5. **`m3_nav_series` — Chuỗi thời gian tăng trưởng NAV & Drawdown**
+   - **Mục đích:** Lưu chuỗi giá trị tài sản ròng (`nav`, gốc = 1.0) và mức sụt giảm (`drawdown_pct`) theo từng kỳ tháng của 4 chiến lược từ `nav_train_2016_2023.parquet` và `nav_test_2024_2025.parquet`.
+   - **Phục vụ trên Web:** Vẽ biểu đồ đường diễn biến NAV (có bộ lọc `Tất cả` / `Train` / `Test` và vạch phân tách `Train | Test`) trong **Tab Backtest & Chiến lược**.
 
-Trước official backtest có return còn phải, theo đúng thứ tự:
-1. ghi decision vào `docs/DECISIONS.md`/ADR, gồm cả các điểm R1, R2, R7 đã được owner xác nhận (làm trước tiên vì `DECISIONS.md` đứng đầu thứ tự precedence ở Mục 1);
-2. cập nhật plan/config/code theo các rule đã khóa (config theo Mục 36.4; code: `stale_months` đọc từ config, strict segment boundary, fail-closed trần/sàn, N_min sau `FINANCIAL_CRITERIA_MISSING`, persist `universe_audit`, manifest provenance);
-3. build/audit/pin B-PIT;
-4. chạy lại feasibility với B-PIT (Giai đoạn 3);
-5. chuyển `status = LOCKED`;
-6. pin config hash.
+6. **`m3_target_portfolios` — Danh mục mục tiêu, 6 chỉ số & Ranking theo `decision_date`**
+   - **Mục đích:** Lưu danh sách cổ phiếu đủ điều kiện giao thoa 2 cụm Dẫn dắt tại từng ngày quyết định (`decision_date`) từ `target_portfolios_m3.json`, kèm thứ hạng (`rank`), cờ `is_top_30`, 6 tiêu chí xếp hạng (`MC1: mom_126`, `MC2: downside_vol_63`, `MC3: liquidity_21`, `FC1: ROE`, `FC2: F-score`, `FC3: Z-score`) và tỷ trọng mục tiêu (`target_weight`).
+   - **Phục vụ trên Web:** Render phần **Chi tiết lựa chọn tại ngày quyết định** (dropdown `decision_date` + bảng Top 30% kèm 6 chỉ số & Ranking) ở nửa dưới **Tab Backtest & Chiến lược**.
 
-Không thay strategy rule dựa trên return sau khi đã khóa.
+### 4.3. Quy tắc bảo mật & Index (`web/database/policies.sql`)
 
-## Giai đoạn 1 — Audit và pin runtime inputs
+| Yêu cầu | Chi tiết kỹ thuật |
+|---------|-------------------|
+| **RLS & Policies** | Bật `ROW LEVEL SECURITY` trên cả 6 bảng; chỉ cấp quyền `SELECT` cho role đọc công khai (`anon` / `authenticated`). Không cho phép `INSERT`/`UPDATE`/`DELETE` từ phía client/frontend. |
+| **Indexing** | Tạo B-Tree index trên `(as_of_date)`, `(ticker, as_of_date)` ở `market_snapshots`; `(quarter_key)`, `(ticker, usable_from_date)` ở `financial_snapshots`; `(decision_date, rank)` ở `m3_target_portfolios` để truy vấn < 50ms. |
+| **Giá trị NULL** | Cho phép `NULL` ở các cột chỉ số khi cổ phiếu thiếu dữ liệu ở kỳ tương ứng; tuyệt đối không dùng `DEFAULT 0`. |
 
-Xác minh toàn bộ runtime inputs theo **Mục 5 — Khung dữ liệu chung**:
+### 4.4. Quy chuẩn ánh xạ dữ liệu & Tiền xử lý hiển thị (`web/database/seed_data.py`)
 
-- đúng path/version;
-- đúng schema;
-- đủ coverage cho segment;
-- hash đã xác minh;
-- provenance đã pin.
+Khi đồng bộ dữ liệu từ các artifact nguồn vào Supabase, `seed_data.py` bắt buộc tuân thủ các quy định sau:
 
-Nếu một input bắt buộc chưa PASS thì không chuyển sang official backtest.
+1. **Quy chuẩn xử lý `ILLIQUID` & dữ liệu thiếu trong `market_snapshots`:**
+   - Giữ nguyên trạng `is_liquid = (liquidity_status == 'LIQUID')`, `cluster_id = cluster`, `cluster_label = cluster_name` theo đúng dữ liệu đã khóa trong `market_clustering_labels_2016_2025.parquet`.
+   - Đối với các bản ghi `ILLIQUID` (không có giá trị `*_t1`), đặt `pca_x = NULL` và `pca_y = NULL`; không nội suy hoặc điền `0`.
 
-## Giai đoạn 2 — Hoàn thiện output writer và manifest
+2. **Quy chuẩn tính tọa độ chiếu 2D (`pca_x`, `pca_y`) phục vụ trực quan hóa:**
+   - **Thị trường ($k=3$):** Sử dụng **LDA 2D** (`LinearDiscriminantAnalysis(n_components=2)`) và chỉ **`.fit()` trên tập `TRAIN`** (`split == 'TRAIN'`, `is_liquid == True`, đủ 9 biến `*_t1`), sau đó áp dụng **`.transform()`** cho cả `TRAIN` và `TEST` nhằm tách rõ 3 cụm mà vẫn giữ hệ trục cố định, chống rò rỉ dữ liệu.
+   - **Tài chính B-PIT ($k=2$):** Sử dụng **PCA 2D** (`PCA(n_components=2, random_state=42)`) và chỉ **`.fit()` trên tập `TRAIN`** (`split == 'TRAIN'`, `cluster != -1`, đủ 9 biến `*_t1`), sau đó áp dụng **`.transform()`** cho cả `TRAIN` và `TEST`.
+   - Lưu thông số thành phần (`loadings`, `explained_variance_ratio`, `axis_labels`) vào `run_manifests.config_json` để tầng API/Frontend gán nhãn giải thích ý nghĩa kinh tế cho các trục.
 
-Trước official run phải bảo đảm:
+3. **Quy chuẩn ánh xạ `financial_snapshots`:**
+   - Chuẩn hóa trường `quarter` từ `'Q1'..'Q4'` sang số nguyên `1..4`; `quarter_key` ánh xạ từ `quarter_id` (ví dụ `'2025_Q4'`).
+   - Trường `usable_from_date` ánh xạ trực tiếp từ `publication_date` của artifact nguồn (giữ `NULL` nếu khuyết thiếu, không tự cộng ngày).
+   - Trường `exchange` thực hiện đối chiếu (join) từ `artifacts/reports/m1-market-foundation-v2/per_security.csv` (để `NULL` nếu không khớp).
+   - Các bản ghi thiếu dữ liệu (`cluster == -1`) lưu nguyên `cluster_id = -1`, `cluster_label = cluster_name`, đồng thời giữ `pca_x = NULL`, `pca_y = NULL`.
 
-- canonical output contract đã sẵn sàng;
-- `holdings_<strategy>.csv` được tạo đúng schema GitHub hiện hành:
-  
-  ```text
-  date
-  ticker
-  weight
-  ```
-- `manifest.json` được tạo đúng schema GitHub hiện hành;
-- execution semantics và turnover contract đã được kiểm thử.
-
-## Giai đoạn 3 — Targets-only readiness
-
-Khi input đã sẵn sàng nhưng config còn `PROPOSED`, chỉ chạy targets-only để kiểm tra:
-
-- PIT;
-- eligibility;
-- Candidate Universe;
-- ranking;
-- picks;
-- target weights;
-- trạng thái như `UNIVERSE_TOO_SMALL`.
-
-Trước khi LOCKED, chạy lại `scripts/m3_feasibility_variants.py` (chỉ đếm, không tính return) với B-PIT thay cho B v4 và báo cáo:
-
-```text
-trung vị / min N_candidates theo segment
-số tháng N_candidates < 10
-tỷ lệ loại theo reason (từ universe_audit)
-```
-
-Các con số hiện có (Va: Development trung vị 26, 13/60 tháng < 10) đều đo trên B v4. Nếu số tháng < 10 tăng đáng kể với B-PIT, owner quyết định lại N_min/Q5 tại bước này, trước khi có bất kỳ con số return nào.
-
-Targets-only không tính return và không được coi là official backtest.
-
-## Giai đoạn 4 — Historical backtest
-
-Chỉ chạy khi:
-
-```text
-config = LOCKED
-+
-runtime inputs PASS
-+
-writer/manifest PASS
-+
-tests PASS
-```
-
-Thứ tự:
-
-```text
-Development (Tập Train / In-Sample)
-2016-01-29 → 2023-12-29
-96 decision snapshots (8 năm)
-        ↓
-Verify + Seal In-Sample Artifacts
-        ↓
-Holdout (Tập Test / Out-of-Sample)
-2024-01-31 → 2025-12-31
-24 decision snapshots (2 năm)
-        ↓
-Verify + Seal Out-of-Sample Artifacts
-```
-
-Holdout sử dụng đúng frozen config/engine của Development và không được dùng để tune strategy.
-
-## Giai đoạn 5 — Final Evaluation
-
-Chỉ mở khi dữ liệu sau `2025-12-31` đạt readiness.
-
-Trước khi xem Final performance:
-
-1. audit Market/Financial/PIT/prices/execution/VNINDEX;
-2. khóa exact Final start/end;
-3. pin config/version/hash;
-4. chạy bằng strategy rules và engine đã frozen;
-5. verify;
-6. seal;
-7. mới thực hiện đánh giá Final theo contract đã khóa.
-
-Không dùng Final result để quay lại chỉnh strategy.
-
-## Giai đoạn 6 — M3-B
-
-Sau khi các artifact upstream cần thiết đã sẵn sàng, M3-B đọc các versioned/sealed artifacts để trình bày trên product/dashboard layer.
-
-M3-B không fit model, không recompute research logic và không thay methodology.
-
-Chi tiết xem tài liệu M3-B riêng.
-
-## Giai đoạn 7 — M3-C
-
-Sau khi các canonical run cần thiết đã tồn tại:
-
-- tái lập dữ liệu/PIT;
-- tái lập lựa chọn danh mục;
-- tái lập backtest/benchmark;
-- lập báo cáo đánh giá cuối;
-- đối chiếu kết quả với sealed canonical artifacts.
-
-Notebook không tạo một implementation business logic thứ hai.
-
-Luồng tổng quát:
-
-```text
-LOCK DECISIONS
-      ↓
-AUDIT + PIN INPUTS
-      ↓
-WRITER / MANIFEST READY
-      ↓
-TARGETS-ONLY
-      ↓
-DEVELOPMENT
-      ↓
-HOLDOUT
-      ↓
-FINAL EVALUATION
-      ↓
-M3-B + M3-C
-```
+4. **Quy chuẩn ánh xạ `m3_target_portfolios` từ `target_portfolios_m3.json`:**
+   - Đọc nhánh `combined` (`{decision_date: {ticker: target_weight}}`); phân định `segment = 'TRAIN'` (`decision_date <= '2023-12-31'`) và `'TEST'` (`decision_date >= '2024-01-01'`).
+   - Gán `is_top_30 = True`, `status_flag = 'SELECTED'`, và đánh số `rank` từ `1..N` theo `target_weight` giảm dần (trường hợp bằng tỷ trọng thì sắp xếp theo thứ tự `ticker`).
+   - Thực hiện join lấy 6 tiêu chí thực tế từ dữ liệu đã có: `mc1_mom_126`, `mc2_downside_vol_63`, `mc3_liquidity_21` từ `market_snapshots` tại đúng `decision_date`; `fc1_roe` (`roe_ttm`), `fc2_f_score` (`f_score`), `fc3_z_score` (`z_score_dp`) từ bản ghi `financial_snapshots` mới nhất thỏa mãn `usable_from_date <= decision_date` (giữ `NULL` nếu thiếu).
+   - Trường `combined_score` giữ `NULL` do artifact gốc không xuất trường này (không tự tính lại công thức xếp hạng ở tầng DB/Web).
 
 ---
 
-# 32. CÁC ĐIỀU TUYỆT ĐỐI KHÔNG LÀM
+## 5. Thiết kế Backend API (FastAPI Read-Only)
 
-Các nguyên tắc dưới đây là ranh giới bất biến của M3.
-
-**Không gộp Market và Financial thành một mô hình phân cụm mới trong M3.**
-Market Clustering và Financial Clustering là hai hệ độc lập; M3 chỉ kết hợp chúng tại tầng strategy/portfolio theo rule đã khóa.
-
-**Không dùng thông tin tương lai.**
-Không dùng Financial data chưa usable tại `decision_date` và không dùng giá sau `decision_date` để tính signal/ranking tại ngày đó.
-
-**Không dùng `period_end` thay cho Financial availability/PIT timing.**
-Financial state chỉ được sử dụng khi `usable_from_date <= decision_date`.
-
-**Không thay dữ liệu lịch sử bằng trạng thái hiện tại.**
-Market state và Financial state của mỗi `decision_date` phải được lấy từ dữ liệu tương ứng với thời điểm đó.
-
-**Không thay methodology/strategy sau khi xem performance.**
-Không thay cluster authority, eligibility, tiêu chí MC/FC, trọng số, top-share, tie rule, `N_min`, execution rule hoặc return basis chỉ vì kết quả backtest không thuận lợi.
-
-**Không tạo hoặc che dữ liệu để làm kết quả đẹp hơn.**
-Không forward-fill/bịa observation, không biến missing thành 0, không xóa kết quả bất lợi và không sửa artifact đã sealed chỉ để làm gate PASS.
-
-**Không tự thay đổi execution semantics.**
-Không tự chọn mã thay thế cho `BUY_FAILED`/`SELL_FAILED`; không tự tạo Cash từ `SELL_FAILED`; thiếu Cash phải xử lý theo scaling rule đã khóa.
-
-**Không làm mất ranh giới evaluation.**
-Development, Holdout và Final Evaluation phải giữ đúng segment boundary; không dùng Holdout hoặc Final để tune lại strategy. Sharpe chỉ được sử dụng ở segment được decision/config cho phép.
-
-**Không dùng artifact sai vai trò.**
-Official run phải sử dụng canonical/versioned inputs và outputs theo manifest.
-
-**Dashboard không được trở thành research engine hoặc investment recommender.**
-M3-B chỉ đọc và trình bày versioned/sealed artifacts; không fit model, không recompute methodology, không tự thực hiện PIT/ranking và không biến cluster label thành khuyến nghị mua/bán.
+| # | Endpoint | Chức năng & Tham số | Mức độ |
+|---|----------|---------------------|--------|
+| B1 | Swagger UI `/docs` | Tự động sinh tài liệu OpenAPI từ FastAPI + Pydantic schemas | Bắt buộc |
+| B2 | `GET /health` | Kiểm tra trạng thái sống của API, kết nối Supabase và phiên bản `manifest` đang phục vụ | Bắt buộc |
+| B3 | `GET /overview` | Trả về metadata tổng quan: số mã (1.522), phân bổ 3 sàn (HOSE/HNX/UPCoM), giai đoạn 2016–2025, cấu hình run từ `run_manifests` | Bắt buộc |
+| B4 | `GET /clustering/dates` | Trả về danh sách các mốc thời gian hợp lệ (`market_dates`: 120 tháng; `financial_quarters`: 40 quý) | Bắt buộc |
+| B5 | `GET /clustering/market?as_of_date=YYYY-MM-DD` | Trả về danh sách mã tại snapshot tháng, tọa độ `PC1`/`PC2` (`pca_x`, `pca_y`), tâm cụm 2D, nhãn giải thích trục từ trọng số PCA, giá trị gốc cho tooltip, thống kê tỷ trọng 3 cụm (`Dẫn dắt`, `Bình ổn`, `Tụt hậu`) và tách riêng nhóm `ILLIQUID` | Bắt buộc |
+| B6 | `GET /clustering/financial?quarter_key=2025_Q4` | Trả về danh sách mã tại kỳ quý B-PIT (mỗi điểm kèm `usable_from_date` riêng theo ngày công bố thực tế), tọa độ `PC1`/`PC2` (`pca_x`, `pca_y`), tâm cụm 2D, nhãn giải thích trục từ trọng số PCA, giá trị gốc cho tooltip và thống kê tỷ trọng 2 cụm (`Lành mạnh`, `Kém hiệu quả`) | Bắt buộc |
+| B7 | `GET /backtest/summary` | Trả về bảng chỉ số hiệu năng từ `m3_performance_metrics` (tách Train/Test, 4 chiến lược, không Sharpe Ratio) + chuỗi NAV/Drawdown từ `m3_nav_series` | Bắt buộc |
+| B8 | `GET /backtest/targets?decision_date=YYYY-MM-DD` | Trả về danh sách `decision_date` khả dụng và bảng xếp hạng danh mục tại ngày quyết định (Top 30%, 6 chỉ số `MC1..3` & `FC1..3`, `rank`, `target_weight`) | Bắt buộc |
+| B9 | `GET /stocks/search?q=FPT` | Autocomplete gợi ý mã cổ phiếu (tên mã, sàn) phục vụ ô tìm kiếm | Bắt buộc |
+| B10 | `GET /stocks/{ticker}` | Trả về đồng thời 2 nhánh cho 1 mã: lịch sử cụm + 9 đặc trưng **Thị trường** theo tháng và lịch sử cụm + đầy đủ **19 chỉ số Tài chính B-PIT** theo quý (`NULL` giữ nguyên) | Bắt buộc |
+| B11 | CORS Middleware | Chỉ cho phép domain Vercel Frontend (và `localhost:3000` khi dev) gọi API | Bắt buộc |
 
 ---
 
-# 33. ĐIỀU KIỆN HOÀN THÀNH M3-A
+## 6. Thiết kế Frontend (Next.js 14+ — Sidebar dọc 4 Tab)
 
-M3-A chỉ hoàn tất khi:
+### 6.1. Phong cách giao diện & Khung chung
 
-- input Market/Financial/PIT/prices/calendar/VNINDEX đã được version/hash;
-- các decision ảnh hưởng target/return đã khóa;
-- config official là `LOCKED`;
-- missing-price/BUY_FAILED/SELL_FAILED/scaling khớp semantics GitHub đã chốt;
-- turnover khớp `(BUY+SELL)/(2×pre_trade_NAV)`;
-- Development và Holdout đã chạy/seal riêng;
-- mỗi official run có đủ 8 loại output canonical;
-- `manifest.json` đủ để truy code/config/input provenance;
-- benchmark/metrics khớp exact segment;
-- Sharpe không xuất ở Development/Holdout;
-- Final Evaluation chỉ chạy sau readiness + unseen audit và exact-window lock.
+- **Phong cách:** Thực dụng, tối giản theo chuẩn dashboard tài chính định lượng (nền sáng `#F8FAFC` / `#FFFFFF`, viền mảnh `#E2E8F0`, chữ `#0F172A`, không hiệu ứng glow/neon/glassmorphism/gradient AI).
+- **Sidebar dọc cố định bên trái (~240px):**
+  - Trên cùng: Tên **DStock** + phụ đề *Phân cụm & Chiến lược TTCK VN*.
+  - Giữa: **4 Tab điều hướng dọc**: `Tổng quan`, `Phân cụm`, `Backtest & Chiến lược`, `Tìm kiếm`.
+  - Dưới cùng: Badge `Run: M3_10Y_CANONICAL_2016_2025` + ghi chú *"Dữ liệu nghiên cứu định lượng — Không phải khuyến nghị mua/bán"*.
 
-# 34. ĐIỀU KIỆN HOÀN THÀNH M3-B
+### 6.2. Yêu cầu chi tiết từng Tab
 
-M3-B hoàn tất khi:
+| # | Route & Tab | Thành phần bắt buộc | Mức độ |
+|---|-------------|---------------------|--------|
+| F1 | `/` — **Tổng quan** | 1. Hero giới thiệu mục đích website (chế độ chỉ đọc từ dữ liệu khóa).<br>2. 4 thẻ giới thiệu dữ liệu (1.522 mã, HOSE/HNX/UPCoM, 2016–2025 + 2015 đệm, 120 tháng & 40 quý B-PIT).<br>3. 2 cột giải thích mục đích **Phân cụm (M2)** và mục đích **Backtest (M3)**. | Bắt buộc |
+| F2 | `/clustering` — **Phân cụm** | 1. 2 nút chuyển (Segmented Toggle): **Thị trường (K-Means k=3)** \| **Tài chính B-PIT (K-Means k=2)**.<br>2. Bộ chọn thời gian snapshot (`as_of_date` theo tháng hoặc `quarter_key` theo quý; `usable_from_date` hiển thị theo từng mã trên tooltip).<br>3. Biểu đồ Scatter 2D cố định: Thị trường dùng **`LD1 – LD2` (LDA 2D)**, Tài chính dùng **`PC1 – PC2` (PCA 2D)** (kèm chú thích các biến đóng góp chính trên nhãn trục, vẽ tâm cụm, tooltip hiển thị giá trị chỉ số gốc; không thêm nút chuyển sang 2 biến gốc) + thẻ thống kê tỷ trọng cụm.<br>4. Bảng giải thích ý nghĩa các chỉ số (tự đổi theo hệ Thị trường hoặc Tài chính đang chọn). | Bắt buộc |
+| F3 | `/backtest` — **Backtest & Chiến lược** | 1. Phần trên — **Kết quả Backtest 10 năm**: Bộ lọc Train (`2016–2023`) / Test (`2024–2025`) / Tất cả; biểu đồ NAV + Drawdown 4 đường (`COMBINED`, `MOMENTUM_ONLY`, `EQUAL_WEIGHT`, `VNINDEX`); bảng hiệu năng (không Sharpe Ratio).<br>2. Phần dưới — **Chi tiết theo `decision_date`**: Dropdown chọn `decision_date`, hiển thị danh sách **Top 30%** kèm **6 chỉ số (`MC1..3`, `FC1..3`)**, **Ranking** và tỷ trọng phân bổ. | Bắt buộc |
+| F4 | `/search` — **Tìm kiếm** | 1. Ô input tìm kiếm mã cổ phiếu (có gợi ý autocomplete).<br>2. Chia đôi 2 cột (50% – 50%):<br>• **Cột trái (Thị trường):** Cụm hiện tại, lịch sử nhãn cụm 120 tháng, bảng 9 đặc trưng động lượng–rủi ro.<br>• **Cột phải (Tài chính B-PIT):** Cụm hiện tại kèm `usable_from_date`, lịch sử nhãn cụm 40 quý, bảng đầy đủ **19 chỉ số tài chính quý** (hiển thị `N/A` nếu `NULL`). | Bắt buộc |
+| F5 | **UX & Trạng thái** | Responsive desktop/mobile, Loading skeleton khi chờ API, thông báo lỗi rõ ràng khi Backend lỗi, giữ nguyên `N/A` cho dữ liệu thiếu. | Bắt buộc |
 
-- schema hiển thị đã có phiên bản;
-- gói dữ liệu hiển thị bất biến;
-- nếu dashboard đọc M3-A thì chỉ đọc sealed/versioned M3-A artifacts theo `manifest.json`;
-- backend hiện hành sử dụng `web/backend` với FastAPI theo mô hình read-only;
-- frontend hiện hành sử dụng `web/frontend` với Next.js;
-- frontend/backend không fit model, không recompute research methodology và không tự tạo một PIT/ranking implementation riêng;
-- kiểm thử API đạt;
-- frontend build/test cần thiết đạt;
-- màn hình tổng quan phân biệt rõ Market và Financial là hai hệ clustering độc lập;
-- thời điểm Market observation và Financial PIT/usable_from_date được thể hiện đúng semantic, không làm người dùng hiểu hai loại dữ liệu có cùng thời điểm;
-- màn hình dịch chuyển/lịch sử tôn trọng tần suất cập nhật khác nhau giữa Market và Financial;
-- màn hình chi tiết cho thấy lịch sử và provenance cần thiết;
-- trạng thái missing/unavailable/stale hiển thị rõ, không biến thành zero;
-- nếu hiển thị kết quả M3-A, phải truy được segment, run, config, input và provenance tương ứng;
-- không có tính toán nghiên cứu trong dashboard;
-- không biến cluster label hoặc strategy output thành khuyến nghị đầu tư;
-- kiểm tra desktop/mobile đạt;
-- truy nguyên từ source artifact → presentation bundle → API → frontend đạt.
+### 6.3. Thiết kế giao diện mẫu của 4 Tab (trong thư mục `Giao diện/`)
 
-Các implementation HTML/CSS/JavaScript hoặc dashboard legacy được repository giữ lại vì compatibility/history không được coi là active M3-B architecture và không được dùng để ghi đè `web/frontend` + `web/backend`.
+Các bản thiết kế giao diện chuẩn cho 4 tab đã được lưu trong thư mục `Giao diện/` làm mẫu đối chiếu khi code Frontend:
 
-# 35. ĐIỀU KIỆN HOÀN THÀNH M3-C
+1. **Tab 1 — Tổng quan:** [Tổng quan.png](../Giao%20di%E1%BB%87n/T%E1%BB%95ng%20quan.png)  
+   ![Giao diện Tab Tổng quan](../Giao%20di%E1%BB%87n/T%E1%BB%95ng%20quan.png)
+   - Sidebar dọc bên trái cố định (`DStock`, 4 tab điều hướng, footer cảnh báo nghiên cứu).
+   - Vùng phải gồm: Khối giới thiệu mục đích website, hàng 4 thẻ dữ liệu (`1.522 mã`, `HOSE/HNX/UPCoM`, `2016–2025 + 2015 đệm`, `120 kỳ tháng & 40 kỳ quý`), và 2 cột mục đích `Phân cụm (M2)` – `Backtest (M3)`.
 
-M3-C hoàn tất khi:
+2. **Tab 2 — Phân cụm:** [Phân cụm.png](../Giao%20di%E1%BB%87n/Ph%C3%A2n%20c%E1%BB%A5m.png)  
+   ![Giao diện Tab Phân cụm](../Giao%20di%E1%BB%87n/Ph%C3%A2n%20c%E1%BB%A5m.png)
+   - Thanh điều khiển trên cùng: Segmented Toggle (`Thị trường` | `Tài chính`) và Dropdown chọn `Snapshot` (tự đổi giữa tháng `as_of_date` và quý `quarter_key`).
+   - Hàng trên: Biểu đồ Scatter 2D phân cụm + thẻ tóm tắt tỷ trọng cụm và nhóm `ILLIQUID`.
+   - Hàng dưới: Bảng giải thích ý nghĩa các chỉ số (tự động chuyển đổi theo hệ đang chọn).
 
-- 4 notebook hoặc bộ tương đương đọc đúng canonical output;
-- Notebook 01 kiểm tra PIT bằng manifest + pinned inputs + official module, không cần alignment CSV legacy;
-- Notebook 02 khớp target output;
-- Notebook 03 khớp ledger/holdings/turnover/nav/benchmark/metrics;
-- Notebook 04 chỉ báo cáo Final sealed run;
-- turnover được kiểm tra theo:
-- report không nhập tay số liệu và không phụ thuộc CSV intermediate đã bỏ;
-- mọi kết quả truy được về `manifest.json`, config, code commit và input hashes.
+3. **Tab 3 — Backtest & Chiến lược:** [Backtest.png](../Giao%20di%E1%BB%87n/Backtest.png)  
+   ![Giao diện Tab Backtest & Chiến lược](../Giao%20di%E1%BB%87n/Backtest.png)
+   - Nửa trên: Bộ lọc phân kỳ (`Tất cả` / `Train (2016–2023)` / `Test (2024–2025)`), biểu đồ đường NAV 4 chiến lược có vạch ngăn Train/Test, và bảng chỉ số hiệu năng (không Sharpe Ratio).
+   - Nửa dưới: Bộ chọn `decision_date` và bảng **Top 30% kèm 6 chỉ số (`MC1..3`, `FC1..3`) & Ranking**.
+
+4. **Tab 4 — Tìm kiếm:** [Tìm kiếm.png](../Giao%20di%E1%BB%87n/T%C3%ACm%20ki%E1%BA%BFm.png)  
+   ![Giao diện Tab Tìm kiếm](../Giao%20di%E1%BB%87n/T%C3%ACm%20ki%E1%BA%BFm.png)
+   - Thanh tìm kiếm mã cổ phiếu + dải định danh nhanh (`Sàn`, `Trạng thái dữ liệu`).
+   - Chia đôi 2 cột song song: Cột trái **Thông tin Thị trường** (nhãn hiện tại, timeline 120 tháng, 9 đặc trưng) và Cột phải **Thông tin Tài chính B-PIT** (nhãn hiện tại + `usable_from_date`, timeline 40 quý, bảng đủ **19 chỉ số tài chính** chia 3 nhóm và hiển thị `N/A` khi thiếu).
+
+*(Lưu ý khi triển khai code: Một số con số chi tiết trong ảnh mockup chỉ mang tính minh họa bố cục; khi code Frontend phải đọc 100% dữ liệu thật từ API Backend/Supabase.)*
 
 ---
 
-# 36. TRẠNG THÁI HIỆN TẠI
+## 7. Kế hoạch Deployment (Vercel + Render + Supabase)
 
-**Cập nhật 04/11/2026:** M3-A Development (run `20261104T121107Z-5557288c`) và Holdout
-(run `20261104T133507Z-5557288c`) đã chạy, verify và seal với code `c9c1f5f`, config LOCKED.
-Final Evaluation NOT_READY; M3-C PARTIAL; M3-B chưa làm. Kết quả và giới hạn:
-[REPORT_BACKTEST.md](../docs/REPORT_BACKTEST.md), [BAO_CAO_KY_THUAT_M3.md](reports/BAO_CAO_KY_THUAT_M3.md).
-Các mục con bên dưới giữ nguyên nội dung decision/dependency trước khi chạy.
+| # | Hạng mục | Cấu hình cụ thể | Mức độ |
+|---|----------|-----------------|--------|
+| P1 | **Supabase** | Chạy `web/database/schema.sql` và `policies.sql`, chạy `web/database/seed_data.py` từ local để nạp dữ liệu đã chốt từ `.parquet`/`.json`. | Bắt buộc |
+| P2 | **Render (Backend)** | Deploy thư mục `web/backend` (Python FastAPI). Khai báo `SUPABASE_URL`, `SUPABASE_KEY`, `CORS_ORIGINS`. Không đưa thư mục `data/` 2 GB lên build Docker/Render. | Bắt buộc |
+| P3 | **Vercel (Frontend)** | Deploy thư mục `web/frontend` (Next.js). Khai báo `NEXT_PUBLIC_API_URL` trỏ tới URL Render. | Bắt buộc |
+| P4 | **Kiểm tra End-to-End** | Verify `GET /health` trên Render, verify 4 tab trên Vercel URL đọc đúng số liệu từ Supabase, kiểm tra `node --check` / `next build`. | Bắt buộc |
+| P5 | **Keep-Alive (Chống ngủ & Chống pause)** | 1. Dùng **UptimeRobot** hoặc **cron-job.org** ping `GET` hoặc `HEAD https://<render-url>/health` mỗi **5–14 phút** để chống Render Free ngủ đông sau 15 phút (không dùng GitHub Actions).<br>2. Endpoint `GET / HEAD /health` trong `web/backend/app/main.py` đã thực hiện truy vấn `SELECT` nhẹ vào `run_manifests`, giúp Supabase luôn có hoạt động đọc và tránh bị `Paused` sau 7 ngày. | Khuyến nghị |
 
-Mục này chỉ theo dõi trạng thái decision/dependency.
+---
 
-Không định nghĩa methodology mới.
+## 8. Checklist nghiệm thu M3-B
 
-## 36.1. Methodology đã khóa / đã có owner decision
+- [ ] Toàn bộ 4 tab (`Tổng quan`, `Phân cụm`, `Backtest & Chiến lược`, `Tìm kiếm`) hoạt động mượt mà với Sidebar dọc bên trái.
+- [ ] Số liệu Backtest trên web khớp 100% với `data/experiments/m3/canonical_run_2016_2025/m3_performance_metrics_train_test.csv` và không xuất hiện Sharpe Ratio.
+- [ ] Tab Tìm kiếm hiển thị tách biệt Thị trường (theo tháng) và Tài chính B-PIT (theo quý + `usable_from_date`) với đầy đủ 19 chỉ số tài chính, không biến `NULL` thành `0`.
+- [ ] Backend FastAPI trên Render mở được `/docs` và `/health` trả về `ok` (kèm `supabase_connected: true`).
+- [ ] Đã cấu hình lịch ping `/health` (UptimeRobot / cron-job.org) để chống Render sleep và Supabase pause.
+- [ ] Frontend Next.js trên Vercel hiển thị tốt trên cả desktop và mobile.
 
-- Market và Financial là hai hệ clustering độc lập.
-- Q1: A v4, k=3, là Market model chính thức; M2 K=2 giữ legacy/research control.
-- Q2: ILLIQUID bị loại khỏi traded universe.
-- Q3: Financial clustering chính thức = B-PIT; cutoff = max(30/04/(t+1), ngày usable theo Q-date), cluster order đóng băng tại cutoff (R1, R2, D-M3-01).
-- Q4: Financial sectors không có B-PIT coverage không vào Combined/Financial-only; không làm thu hẹp Market-only/Equal-weight/Momentum-only.
-- Q5: Market = leading cluster; Financial = leading cluster (Cụm Dẫn dắt Thị trường ∩ Cụm Dẫn dắt Tài chính).
-- Q6: N_min = 10 cho Combined/Market-only/Financial-only.
-- Q7: MC1 mom_126; MC2 downside_vol_63; MC3 liquidity_21.
-- Q8: FC1 ROE; FC2 F-score; FC3 Z-score; partial missing → 0.5 + flag; all missing → exclude.
-- Q9: Combined = 0.5 × S_market + 0.5 × S_fin; tie → liquidity → ticker.
-- Financial runtime PIT = usable filter → max(fiscal_year).
-- Q-date: FY>=2022 CafeF disclosure; FY<2022 lag sau 30/06 t+1; 30/04 sensitivity.
-- Q10: stale = next FY usable hoặc 18 tháng sau period_end.
-- Long-only, no leverage, monthly rebalance.
-- Top share = 30%, ceil(0.30 × N), equal weight.
-- Q11: main return basis = adj_close; VNINDEX = price index; price-only NOT_READY không block main.
-- Q12: volume0 blocks both; ceiling blocks BUY; floor blocks SELL.
-- BUY_FAILED/SELL_FAILED/scaling contract đã khóa.
-- Q13: one-way turnover = (executed BUY + executed SELL)/(2 × pre_trade_NAV).
-- Q14: VNINDEX benchmark; research controls = Market-only, Financial-only, Equal-weight, Momentum-only. M2 K=2 chỉ báo cáo số ứng viên (R7, D-M3-01).
-- Q15: Holdout sạch về portfolio-rule/return-based evaluation, không tuyên bố hoàn toàn unseen về upstream model-selection history.
-- Q16: Final bắt đầu từ snapshot cuối 01/2026; exact end khóa sau readiness trước performance; Sharpe chỉ ở Final.
-- Q17: adjusted-price one-session glitch dùng derived repair + flag; source immutable.
-- Strict segment isolation: Target boundary vẫn lưu; execution vượt segment_end bị chặn.
-- Missing valuation price dùng PRICE_STALE.
-- Main cost/slippage = 0.
-- Canonical outputs = targets/ledger/holdings/turnover/nav/benchmark/metrics/manifest.
+---
 
-## 36.2. Strategy universe đã khóa
+## 9. Tự động hóa Pipeline M1 → M2 → M3 → Web & Thông báo Email
 
-```text
-Combined
-→ Market Eligible ∩ Financial Eligible
-→ Market leading ∩ Financial leading (Cụm Dẫn dắt Thị trường ∩ Cụm Dẫn dắt Tài chính)
+### 9.1. Kiến trúc Script Tự động hóa
 
-Market-only
-→ Market Eligible Pool
+| Thành phần | Tệp thực thi | Vai trò |
+|---|---|---|
+| **M2 Thị trường** | `scripts/run_m2_market.py` | Tách từ notebook M2 Thị trường (`K-Means k=3`), hỗ trợ `--skip-benchmark`. |
+| **M2 Tài chính B-PIT** | `scripts/run_m2_financial.py` | Tách từ notebook M2 Tài chính (`K-Means k=2`), tự động bao phủ các quý mới từ 2026+. |
+| **M3 Backtest** | `scripts/run_m3_backtest.py` | Tách từ notebook M3 Backtest, tự trích xuất `monthly_prices` nếu có tháng mới và xuất artifact cho `seed_data.py`. |
+| **Orchestrator tổng** | `scripts/run_full_pipeline.py` | Entry point duy nhất hỗ trợ `--mode full \| monthly \| financial \| m2-m3-only`, có **Data Quality Gate** fail-closed trước khi gọi `web/database/seed_data.py`. |
+| **Wrapper Windows** | `scripts/run_auto_update.ps1` | Chọn môi trường Python phù hợp (`pyarrow`, `sklearn`, `pandas`), chạy `run_full_pipeline.py` và lưu log vào `logs/`. |
 
-Financial-only
-→ Financial Eligible Pool ∩ traded universe
+### 9.2. Lịch chạy tự động (Windows Task Scheduler)
 
-Equal-weight
-→ traded universe
+| Tên Task | Lịch chạy | Chế độ | Mục đích |
+|---|---|---|---|
+| `DELTA_Monthly_Pipeline` | **07:00 ngày 01 hàng tháng** | `--mode monthly` | Cập nhật giá M1 Thị trường → M2 Thị trường → M3 Backtest → Data Gate → Seed Supabase. |
+| `DELTA_Weekly_Financial` | **20:00 Chủ nhật hàng tuần** | `--mode financial` | Cập nhật BCTC & ngày CBTT 3 Sở (`usable_from_date`) → M2 Tài chính → M3 Backtest → Data Gate → Seed Supabase. |
 
-Momentum-only
-→ traded universe ∩ mom_126 hợp lệ
-```
+*(Cả 2 Task đều bật `StartWhenAvailable` để tự chạy bù ngay khi mở máy nếu đúng giờ hẹn máy đang tắt.)*
 
-Sector treatment:
+### 9.3. Thông báo qua Email (Gmail SMTP)
 
-```text
-Bank / Securities / Insurance
-
-Combined
-→ loại nếu không có Financial B-PIT state
-→ FINANCIAL_SECTOR_NO_B
-
-Financial-only
-→ không dùng nếu Financial state bắt buộc không tồn tại
-
-Market-only / Equal-weight / Momentum-only
-→ không bị loại chỉ vì thiếu Financial B-PIT
-```
-
-## 36.3. Leading/allowed-cluster rule đã khóa
-
-```text
-Market leading selector
-→ median(mom_126) cao nhất
-→ tie: median(mdd_126) cao hơn
-
-Financial cluster order
-→ median(ROE) cao hơn
-→ tie: median(debt_to_equity) thấp hơn
-
-Financial allowed
-→ leading (Cụm Dẫn dắt / Lành mạnh tài chính)
-
-Financial cluster order
-→ tính trên tập fit B-PIT tại cutoff(t), đóng băng trong artifact
-```
-
-Không suy semantic từ numeric label; ambiguity → fail closed.
-
-## 36.4. Methodology đã khóa nhưng readiness/implementation còn phải hoàn tất
-
-Các quyết định Q1–Q17/Q-date đã khóa theo D-M3-01. Quy tắc dùng mô hình B-PIT tại runtime ở Mục 3.1.5 được duyệt tạm
-thời ngày 04/11/2026. Loader chính thức đã áp dụng Q-date theo Mục 3.1.4. Owner chấp nhận snapshot Indicators v1
-theo Mục 5.2.B với các giới hạn vintage/revision được ghi vào báo cáo. Các gate còn lại theo từng bước vẫn áp dụng.
-
-Official full backtest còn phụ thuộc:
-- B-PIT build + audit + pin PASS;
-- gate thời điểm dùng mô hình B-PIT tại Mục 3.1.5 đã được triển khai và kiểm thử trước feasibility và targets-only chính thức;
-- docs/DECISIONS.md/ADR sync;
-- Khóa toàn bộ các tham số cấu hình chính thức (`configs/experiments/m3_strategy_v1.json`):
-  + `status = "LOCKED"` (chính thức cho official run kèm SHA-256 pin);
-  + `financial_rule = "leading"` (chính thức: Cụm Dẫn dắt Thị trường giao với Cụm Dẫn dắt Tài chính);
-  + `market_criteria`: `mom_126: true`, `downside_vol_63: false` (MC2, lower is better theo Q7), `liquidity_21: true`;
-  + `financial_criteria`: `roe: true`, `f_score: true`, `z_score: true`;
-  + `costs_bps_one_way = [0]` (baseline run dùng cost = 0, slippage = 0; các kịch bản 15/30 bps chuyển sang phần mở rộng);
-  + `segments` và `segment_end_dates`: định rõ ranh giới phân đoạn (`segment_end_dates` Development = `"2023-12-29"`, Holdout = `"2025-12-31"`, áp dụng strict isolation theo Mục 3.9);
-  + `financial_model`: trỏ tới B-PIT artifact đã pin (version + sha256);
-  + `stale_months = 18` (đọc từ config runtime);
-- strict segment-boundary code/test PASS (không để lệnh và định giá kỳ cuối Development tràn sang tháng 2/2024);
-- Q12/Q17 execution-price tests PASS;
-- M2 K=2: chỉ báo cáo số ứng viên theo kỳ (R7), không cần backtest path;
-- `run_m3.py` ghi `universe_audit_<strategy>.csv` (Mục 16.10);
-- tradability fail-closed khi thiếu dữ liệu trần/sàn (Mục 3.8.6);
-- N_min tính sau khi loại `FINANCIAL_CRITERIA_MISSING` (Mục 3.5.3, 3.7);
-- chạy lại feasibility với B-PIT trước LOCKED (Mục 31, Giai đoạn 3);
-- runtime inputs PASS;
-- output writer/manifest PASS (đồng bộ hash đầu vào và commit hash vào `manifest.json`);
-- exact Final end date readiness lock trước Final run.
-
-Không block main nhưng chưa READY:
-
-```text
-secondary price-only
-→ NOT_READY do chưa có corporate-action readiness
-```
-
-Phần mở rộng, không thuộc main blocker:
-- DELISTED_EXIT
-- cost sensitivity 15/30 bps
-
-## 36.5. Dependency kỹ thuật trước official run
-
-Official run yêu cầu:
-- runtime inputs PASS;
-- B-PIT READY;
-- config/code/ADR sync PASS;
-- config = LOCKED;
-- config hash pinned;
-- output writer PASS;
-- holdings_<strategy>.csv đúng schema date/ticker/weight;
-- manifest.json đúng schema GitHub hiện hành;
-- execution/turnover/Q12/Q17 tests PASS;
-- segment boundary PASS.
-
-Luồng trạng thái:
-
-```text
-OWNER DECISIONS LOCKED
-      +
-IMPLEMENTATION / CONFIG SYNC
-      +
-INPUT READINESS (bao gồm B-PIT)
-      +
-OUTPUT READINESS
-      ↓
-TARGETS-ONLY AUDIT
-      ↓
-LOCKED CONFIG
-      ↓
-DEVELOPMENT
-      ↓
-VERIFY / SEAL
-      ↓
-HOLDOUT
-      ↓
-VERIFY / SEAL
-      ↓
-FINAL READINESS + WINDOW LOCK
-      ↓
-FINAL EVALUATION
-```
-
-# 37. KẾT LUẬN
-
-M3 giữ Market Clustering và Financial Clustering là hai hệ upstream độc lập; việc kết hợp chỉ diễn ra tại tầng strategy/portfolio.
-
-M3-A sử dụng các state upstream đã được tạo, áp dụng đúng PIT, eligibility, strategy, ranking và execution contract đã được khóa để tạo và backtest danh mục.
-
-Mỗi strategy phải sử dụng đúng universe và rule đã khóa của chính strategy đó. Nếu config/code Git còn PROPOSED hoặc chưa sync, đó là implementation/config blocker và không được dùng cho official return backtest.
-
-M3-B là read-only product/presentation layer; không fit lại model và không recompute research methodology.
-
-M3-C tái lập, kiểm chứng và báo cáo kết quả từ đúng input, config, code version và sealed artifacts của M3.
-
-Development, Holdout và Final Evaluation phải tuân theo evaluation/readiness contract đã định nghĩa ở các mục tương ứng.
-
-Chi tiết methodology, input contract, output contract, execution semantics, decision status, trình tự triển khai và acceptance criteria được định nghĩa tại các mục canonical phía trên.
-
-Mục 37 chỉ tổng kết phạm vi M3 và không tạo thêm methodology, rule hoặc decision mới.
+- `scripts/run_full_pipeline.py` tự động đọc `NOTIFY_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_APP_PASSWORD` từ `.env` (mẫu tại `.env.example`).
+- Sau mỗi lần chạy (thành công hoặc lỗi), hệ thống tự động gửi email báo cáo tới `minhkhoivo1502@gmail.com` (kèm thời gian chạy, kết quả Data Gate hoặc chi tiết lỗi).
+- Lệnh kiểm tra nhanh: `python scripts/run_full_pipeline.py --test-email`.
