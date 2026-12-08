@@ -223,6 +223,11 @@ def run_benchmark(df_all: pd.DataFrame, snapshot_dates: list[str], out_mkt_dir: 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run M2 Market Clustering (K-Means k=3).")
     parser.add_argument("--skip-benchmark", action="store_true", help="Skip 28-config Train benchmark.")
+    parser.add_argument(
+        "--recompute-all",
+        action="store_true",
+        help="Recompute all historical snapshots instead of preserving existing labels.",
+    )
     args = parser.parse_args()
 
     out_mkt_dir = ROOT / "data" / "clustering" / "market"
@@ -250,6 +255,22 @@ def main() -> int:
     if not args.skip_benchmark:
         run_benchmark(df_all, snapshot_dates, out_mkt_dir)
 
+    labels_parquet = out_mkt_dir / "market_clustering_labels_2016_2025.parquet"
+    labels_csv = out_mkt_dir / "market_clustering_labels_2016_2025.csv"
+    model_path = out_mkt_dir / "market_kmeans_k3_model.joblib"
+
+    df_existing: pd.DataFrame | None = None
+    target_dates = snapshot_dates
+    if not args.recompute_all and labels_parquet.exists():
+        df_existing = pd.read_parquet(labels_parquet)
+        df_existing["as_of_date"] = df_existing["as_of_date"].astype(str)
+        existing_dates = set(df_existing["as_of_date"].unique())
+        target_dates = [d for d in snapshot_dates if d not in existing_dates]
+        if not target_dates:
+            print(f"[M2 Market] All {len(snapshot_dates)} snapshots already locked in {labels_parquet}; skipping recompute.")
+            return 0
+        print(f"[M2 Market] Incremental mode: preserving {len(existing_dates)} existing snapshots, processing {len(target_dates)} new snapshots.")
+
     name_map = {
         -1: "Không đủ dữ liệu",
         0: "Tụt hậu (Lagging)",
@@ -257,8 +278,9 @@ def main() -> int:
         2: "Dẫn dắt (Leading)",
     }
 
+    saved_model = joblib.load(model_path) if (df_existing is not None and model_path.exists()) else None
     clustered_list = []
-    for s_date in snapshot_dates:
+    for s_date in target_dates:
         snap_raw = df_all[df_all["as_of_date"] == s_date].copy()
         snap_t1, t1_params = transform_t1_snapshot(snap_raw)
         if t1_params is None:
@@ -267,36 +289,42 @@ def main() -> int:
         complete_l = l_mask & snap_t1[T1_COLS].notnull().all(axis=1)
         snap_t1["cluster"] = -1
         if complete_l.sum() >= CHOSEN_K:
-            km = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
-            labels = km.fit_predict(snap_t1.loc[complete_l, T1_COLS].values)
-            snap_t1.loc[complete_l, "cluster"] = labels
-            c_means = snap_t1[snap_t1["cluster"] != -1].groupby("cluster")["mom_21"].mean().sort_values()
-            rank_map = {old: new for new, old in enumerate(c_means.index)}
-            snap_t1["cluster"] = snap_t1["cluster"].map(lambda x: rank_map.get(x, -1))
+            X_mat = snap_t1.loc[complete_l, T1_COLS].values
+            if saved_model is not None:
+                snap_t1.loc[complete_l, "cluster"] = saved_model.predict(X_mat)
+            else:
+                km = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
+                labels = km.fit_predict(X_mat)
+                snap_t1.loc[complete_l, "cluster"] = labels
+                c_means = snap_t1[snap_t1["cluster"] != -1].groupby("cluster")["mom_21"].mean().sort_values()
+                rank_map = {old: new for new, old in enumerate(c_means.index)}
+                snap_t1["cluster"] = snap_t1["cluster"].map(lambda x: rank_map.get(x, -1))
         snap_t1["cluster_name"] = snap_t1["cluster"].map(name_map)
         snap_t1["is_leading"] = (snap_t1["cluster"] == 2).astype(int)
         clustered_list.append(snap_t1)
 
-    df_clustered = pd.concat(clustered_list, ignore_index=True)
-    df_clustered["split"] = np.where(df_clustered["as_of_date"].str[:4].astype(int) <= TRAIN_CUTOFF_YEAR, "TRAIN", "TEST")
+    if not clustered_list:
+        print("[M2 Market] No new valid snapshots to append.")
+        return 0
 
-    labels_parquet = out_mkt_dir / "market_clustering_labels_2016_2025.parquet"
-    labels_csv = out_mkt_dir / "market_clustering_labels_2016_2025.csv"
-    model_path = out_mkt_dir / "market_kmeans_k3_model.joblib"
+    df_new = pd.concat(clustered_list, ignore_index=True)
+    df_new["split"] = np.where(df_new["as_of_date"].str[:4].astype(int) <= TRAIN_CUTOFF_YEAR, "TRAIN", "TEST")
+    df_clustered = pd.concat([df_existing, df_new], ignore_index=True) if df_existing is not None else df_new
 
     df_clustered.to_parquet(labels_parquet, index=False)
     df_clustered.to_csv(labels_csv, index=False)
 
-    train_mask = (df_clustered["split"] == "TRAIN") & (df_clustered["liquidity_status"] == "LIQUID")
-    clean_train_data = df_clustered[train_mask][T1_COLS].dropna().values
-    km_market = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
-    km_market.fit(clean_train_data)
-    km_market.feature_names_in_ = np.array(T1_COLS)
-    km_market.cluster_names_ = {0: "Tụt hậu (Lagging)", 1: "Bình ổn (Consolidating)", 2: "Dẫn dắt (Leading)"}
-    km_market.train_period_ = "2016-2023"
-    km_market.test_period_ = f"2024-{snapshot_dates[-1][:4]}"
-    km_market.n_train_samples_ = len(clean_train_data)
-    joblib.dump(km_market, model_path)
+    if df_existing is None:
+        train_mask = (df_clustered["split"] == "TRAIN") & (df_clustered["liquidity_status"] == "LIQUID")
+        clean_train_data = df_clustered[train_mask][T1_COLS].dropna().values
+        km_market = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
+        km_market.fit(clean_train_data)
+        km_market.feature_names_in_ = np.array(T1_COLS)
+        km_market.cluster_names_ = {0: "Tụt hậu (Lagging)", 1: "Bình ổn (Consolidating)", 2: "Dẫn dắt (Leading)"}
+        km_market.train_period_ = "2016-2023"
+        km_market.test_period_ = f"2024-{snapshot_dates[-1][:4]}"
+        km_market.n_train_samples_ = len(clean_train_data)
+        joblib.dump(km_market, model_path)
 
     print(f"[M2 Market] Exported {len(df_clustered):,} rows -> {labels_parquet}")
     return 0

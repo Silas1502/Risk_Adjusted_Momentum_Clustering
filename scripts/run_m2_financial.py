@@ -208,6 +208,11 @@ def run_benchmark(df_fin: pd.DataFrame, quarter_ids: list[str], out_fin_dir: Pat
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run M2 Financial Clustering B-PIT (K-Means k=2).")
     parser.add_argument("--skip-benchmark", action="store_true", help="Skip 28-config Train benchmark.")
+    parser.add_argument(
+        "--recompute-all",
+        action="store_true",
+        help="Recompute all historical quarters instead of preserving existing labels.",
+    )
     args = parser.parse_args()
 
     out_fin_dir = ROOT / "data" / "clustering" / "financial"
@@ -233,53 +238,76 @@ def main() -> int:
     if not args.skip_benchmark:
         run_benchmark(df_fin, quarter_ids, out_fin_dir)
 
+    fin_labels_parquet = out_fin_dir / "financial_clustering_labels_2016_2025.parquet"
+    fin_labels_csv = out_fin_dir / "financial_clustering_labels_2016_2025.csv"
+    fin_model_path = out_fin_dir / "financial_kmeans_k2_model.joblib"
+
+    df_existing: pd.DataFrame | None = None
+    target_quarters = quarter_ids
+    if not args.recompute_all and fin_labels_parquet.exists():
+        df_existing = pd.read_parquet(fin_labels_parquet)
+        existing_quarters = set(df_existing["quarter_id"].astype(str).unique())
+        target_quarters = [q for q in quarter_ids if q not in existing_quarters]
+        if not target_quarters:
+            print(f"[M2 Financial] All {len(quarter_ids)} quarters already locked in {fin_labels_parquet}; skipping recompute.")
+            return 0
+        print(f"[M2 Financial] Incremental mode: preserving {len(existing_quarters)} existing quarters, processing {len(target_quarters)} new quarters.")
+
     name_map = {
         -1: "Không đủ dữ liệu",
         0: "Kém hiệu quả (Underperforming)",
         1: "Lành mạnh (Healthy)",
     }
 
+    saved_model = joblib.load(fin_model_path) if (df_existing is not None and fin_model_path.exists()) else None
     fin_clustered_list = []
-    for q_id in quarter_ids:
+    for q_id in target_quarters:
         q_raw = df_fin[df_fin["quarter_id"] == q_id].copy()
         q_t1 = fit_apply_t1_quarter(q_raw)
         c_mask = q_t1[T1_COLS].notnull().all(axis=1)
         q_t1["cluster"] = -1
         if c_mask.sum() >= CHOSEN_K:
-            km = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
-            lbls = km.fit_predict(q_t1.loc[c_mask, T1_COLS].values)
-            q_t1.loc[c_mask, "cluster"] = lbls
-            c_means = q_t1[q_t1["cluster"] != -1].groupby("cluster")["roe_ttm"].mean().sort_values()
-            rank_map = {old: new for new, old in enumerate(c_means.index)}
-            q_t1["cluster"] = q_t1["cluster"].map(lambda x: rank_map.get(x, -1))
+            X_mat = q_t1.loc[c_mask, T1_COLS].values
+            if saved_model is not None:
+                q_t1.loc[c_mask, "cluster"] = saved_model.predict(X_mat)
+            else:
+                km = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
+                lbls = km.fit_predict(X_mat)
+                q_t1.loc[c_mask, "cluster"] = lbls
+                c_means = q_t1[q_t1["cluster"] != -1].groupby("cluster")["roe_ttm"].mean().sort_values()
+                rank_map = {old: new for new, old in enumerate(c_means.index)}
+                q_t1["cluster"] = q_t1["cluster"].map(lambda x: rank_map.get(x, -1))
         q_t1["cluster_name"] = q_t1["cluster"].map(name_map)
         q_t1["is_leading"] = (q_t1["cluster"] == 1).astype(int)
         fin_clustered_list.append(q_t1)
 
-    df_fin_clustered = pd.concat(fin_clustered_list, ignore_index=True)
-    if "year" in df_fin_clustered.columns:
-        fin_years = df_fin_clustered["year"].astype(int)
-    else:
-        fin_years = df_fin_clustered["quarter_id"].astype(str).str[:4].astype(int)
-    df_fin_clustered["split"] = np.where(fin_years <= TRAIN_CUTOFF_YEAR, "TRAIN", "TEST")
+    if not fin_clustered_list:
+        print("[M2 Financial] No new valid quarters to append.")
+        return 0
 
-    fin_labels_parquet = out_fin_dir / "financial_clustering_labels_2016_2025.parquet"
-    fin_labels_csv = out_fin_dir / "financial_clustering_labels_2016_2025.csv"
-    fin_model_path = out_fin_dir / "financial_kmeans_k2_model.joblib"
+    df_new = pd.concat(fin_clustered_list, ignore_index=True)
+    if "year" in df_new.columns:
+        fin_years = df_new["year"].astype(int)
+    else:
+        fin_years = df_new["quarter_id"].astype(str).str[:4].astype(int)
+    df_new["split"] = np.where(fin_years <= TRAIN_CUTOFF_YEAR, "TRAIN", "TEST")
+
+    df_fin_clustered = pd.concat([df_existing, df_new], ignore_index=True) if df_existing is not None else df_new
 
     df_fin_clustered.to_parquet(fin_labels_parquet, index=False)
     df_fin_clustered.to_csv(fin_labels_csv, index=False)
 
-    train_mask = (df_fin_clustered["split"] == "TRAIN") & (df_fin_clustered["cluster"] != -1)
-    clean_train_data = df_fin_clustered[train_mask][T1_COLS].dropna().values
-    km_fin = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
-    km_fin.fit(clean_train_data)
-    km_fin.feature_names_in_ = np.array(T1_COLS)
-    km_fin.cluster_names_ = {0: "Kém hiệu quả (Underperforming)", 1: "Lành mạnh (Healthy)"}
-    km_fin.train_period_ = "2016-2023"
-    km_fin.test_period_ = f"2024-{quarter_ids[-1][:4]}"
-    km_fin.n_train_samples_ = len(clean_train_data)
-    joblib.dump(km_fin, fin_model_path)
+    if df_existing is None:
+        train_mask = (df_fin_clustered["split"] == "TRAIN") & (df_fin_clustered["cluster"] != -1)
+        clean_train_data = df_fin_clustered[train_mask][T1_COLS].dropna().values
+        km_fin = KMeans(n_clusters=CHOSEN_K, random_state=SEED, n_init=10)
+        km_fin.fit(clean_train_data)
+        km_fin.feature_names_in_ = np.array(T1_COLS)
+        km_fin.cluster_names_ = {0: "Kém hiệu quả (Underperforming)", 1: "Lành mạnh (Healthy)"}
+        km_fin.train_period_ = "2016-2023"
+        km_fin.test_period_ = f"2024-{quarter_ids[-1][:4]}"
+        km_fin.n_train_samples_ = len(clean_train_data)
+        joblib.dump(km_fin, fin_model_path)
 
     print(f"[M2 Financial] Exported {len(df_fin_clustered):,} rows -> {fin_labels_parquet}")
     return 0
